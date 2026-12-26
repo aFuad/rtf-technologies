@@ -52,7 +52,7 @@ test("three pages, each complete in its own language", () => {
   const titles = {
     az: "RTF Technologies: Sayt, mobil tətbiq, süni intellekt, dizayn və İT dəstək bir şirkətdən",
     en: "RTF Technologies: Websites, apps, AI, design and IT support from one company",
-    ru: "RTF Technologies: Сайты, приложения, ИИ, дизайн и ИТ-поддержка в одной компании",
+    ru: "RTF Technologies: Сайты, приложения, ИИ, дизайн и\u00a0ИТ-поддержка в\u00a0одной компании",
   };
   const shape = (page) => [
     ...page.matchAll(/ id="[^"]+"| data-position="\d"|class="flight[^"]*"/g),
@@ -77,8 +77,57 @@ test("no page has text left in another language", () => {
   const latin = visible(pages.ru).match(/[a-z]+/gi);
   assert.deepEqual(
     new Set(latin),
-    new Set(["RTF", "Technologies", "WhatsApp"]),
+    new Set("RTF Technologies WhatsApp Road To Future T R".split(" ")),
   );
+});
+
+test("the visit in order: four services, start, idea in the climb, contact", () => {
+  const order = [
+    ...html.matchAll(/<section [^>]*id="(\w+)"|class="flight (flight-\d)"/g),
+  ].map(([, section, flight]) => section ?? flight);
+  assert.deepEqual(order, [
+    "opening",
+    "flight-0",
+    "services",
+    ...["web", "flight-1", "ai", "flight-2", "design", "flight-3", "it"],
+    ...["begin", "flight-4", "idea", "contact"],
+  ]);
+  const attributesOf = (id) => html.match(new RegExp(`id="${id}"[^>]*`))[0];
+  assert.deepEqual(
+    ["opening", "web", "ai", "design", "it", "contact"].map(
+      (id) => attributesOf(id).match(/data-position="(\d)"/)?.[1],
+    ),
+    ["0", "1", "2", "3", "4", "5"],
+  );
+  assert.doesNotMatch(attributesOf("begin"), /data-position|data-picture/);
+  assert.doesNotMatch(attributesOf("idea"), /data-position/);
+  assert.match(attributesOf("idea"), /data-picture="0"/);
+  assert.match(html, /<div class="flight flight-4"><section[^>]*id="idea"/);
+});
+
+test("the name's meaning is English on every page and never breaks", () => {
+  for (const page of Object.values(pages)) {
+    const found = page.match(
+      /“<span lang="en">Road\u00a0To\u00a0Future<\/span>”/g,
+    );
+    assert.equal(found?.length, 1);
+  }
+});
+
+test("US-01/AC-6: RTF stands without Technologies once in each language", () => {
+  for (const page of Object.values(pages)) {
+    const visible = page.replace(/<!--.*?-->/gs, "").replace(/<[^>]*>/g, " ");
+    assert.equal(visible.match(/RTF(?! Technologies)/g)?.length, 1);
+  }
+});
+
+test("US-14: the line about writing is there, hidden", () => {
+  for (const page of Object.values(pages)) {
+    assert.match(
+      page,
+      /id="contact-title"[^\n]*\n\s*<p class="write" data-write hidden>[^<]+<\/p>/,
+    );
+  }
 });
 
 test("every page links to all three languages and marks its own", () => {
@@ -152,7 +201,9 @@ test("the page has the name, the offer and the way to contact", () => {
   assert.match(html, /<title>RTF Technologies: Sayt, mobil tətbiq, /);
   assert.match(html, /<h1 class="offer">Sayt, mobil tətbiq, süni intellekt/);
   assert.match(html, /<a class="action" href="#contact">Əlaqə<\/a>/);
-  assert.doesNotMatch(html, /RFT|tel:|Zəng/);
+  // The line about writing speaks of calling, but it is hidden until it applies.
+  const shown = html.replace(/<p class="write" .*?<\/p>/, "");
+  assert.doesNotMatch(shown, /RFT|tel:|Zəng/);
 });
 
 test("the page needs nothing from outside and no inline code", async () => {
@@ -230,4 +281,21 @@ test("the root keeps the browser's own font size", async () => {
   for (const [, rules] of roots) {
     assert.doesNotMatch(rules, /(?:^|;)font(?:-size)?:/);
   }
+});
+
+test("I-88: the narrow action in the header stands after the rule it narrows", async () => {
+  const css = await readFile(join(folder, "assets/site.css"), "utf8");
+  // Both are equally strong, so the order of the style files decides.
+  const paddings = [
+    ...css.matchAll(/\.header \.action\[data-call\]\{([^}]*)\}/g),
+  ].map(([, rules]) => /padding(?:-inline)?:[^;]*/.exec(rules)?.[0]);
+  assert.deepEqual(paddings, [
+    "padding:0 var(--space-3)",
+    "padding-inline:8px",
+  ]);
+});
+
+test("I-87: no line of the text holds the page when the typeface arrives late", async () => {
+  const css = await readFile(join(folder, "assets/site.css"), "utf8");
+  assert.match(css, /[}]\.text\{[^}]*overflow-anchor:none/);
 });

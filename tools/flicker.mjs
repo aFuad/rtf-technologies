@@ -18,8 +18,14 @@ import { LEVELS } from "../src/scene/quality.js";
 import { buildSite } from "./build.mjs";
 import { startServer } from "./serve.mjs";
 
-/** Opening, three in the descent, web place. The later flights come with F2d. */
-const POSITIONS = [0, 0.45, 0.7, 0.85, 1];
+/**
+ * Opening, the descent with the hill rising from .54 to .74, every place and
+ * half-way between them, the hill sinking at 4.36, the city turning to gold.
+ */
+const POSITIONS = [
+  0, 0.45, 0.54, 0.58, 0.64, 0.7, 0.74, 0.85, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.36,
+  4.5, 4.8,
+];
 const STEP = 1 / 4000;
 const FRAMES = 4;
 const FINER = 3;

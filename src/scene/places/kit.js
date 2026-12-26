@@ -202,9 +202,11 @@ void main() {
   cover = vec2(shown.x, part <= 0. ? -2. : part < 1. ? part : 2.);
   n = mat3(modelMatrix) * normal;
   float lying = smoothstep(lies.x, lies.y, progress);
-  float y = position.y * placesRise * (1. - lying) - lying * .5;
+  // The last of a place goes under the ground, or it would vanish as a flat trace.
+  float under = max(lying * .5, max(0., .05 - placesRise));
+  float y = position.y * placesRise * (1. - lying) - under;
   // Others are never cut: at their edges rounding would cost pixels.
-  above = lying > 0. ? y : 1.;
+  above = under > 0. ? y : 1.;
   vec4 p = modelMatrix * vec4(position.x, y, position.z, 1.);
   w = p.xyz;
   gl_Position = projectionMatrix * viewMatrix * p;
@@ -212,6 +214,7 @@ void main() {
 
 const FRAGMENT = `
 uniform sampler2D atlas;
+uniform float gild;
 varying vec3 w;
 varying vec3 n;
 varying vec2 q;
@@ -236,6 +239,7 @@ void main() {
     c = c0 * (.13 + .50 * sky * sky + 1.15 * light + .30 * max(dot(N, normalize(vec3(-.4, .3, .86))), 0.));
     c += c0 * ${COLOR.street} * exp(-abs(w.y) * .4) * .5;
   }
+  c = mix(c, ${COLOR.gold} * .7, gild);
   gl_FragColor = vec4(inHaze(c, w), 1.);
   ${FINISH}
 }`;

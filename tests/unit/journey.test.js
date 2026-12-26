@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ShaderChunk } from "three";
 import { createJourney, createWay, follow } from "../../src/scene/journey.js";
+import { LIGHTS_GAP } from "../../src/scene/stage.js";
 import { progressAt } from "../../src/stops.js";
 import { calculatePace } from "../../tools/pace.mjs";
 
@@ -10,6 +12,11 @@ const TRIAL = [
   { top: 0, height: 1 },
   { top: 2.5, height: 1 },
 ];
+/** The whole visit, with the longest page: "where to start" holds the camera. */
+const WHOLE = [0, 2.5, 4.75, 6.5, 8.5, 11.3].map((top, position) => ({
+  top,
+  height: position === 4 ? 1.55 : 1,
+}));
 const RATES = [20, 24, 28, 30, 60];
 const DEVICES = {
   computer: { kind: "desktop", limit: 60, way: createWay(TABLES.wide) },
@@ -112,6 +119,75 @@ test("follows without overshoot, step back, trembling or excess speed", () => {
   }
 });
 
+/**
+ * A wheel as browsers show it: each notch glides for a tenth of a second.
+ * Without that the page would rest between two notches for longer than
+ * `VEIL.calm`, which ends the longest flights in a fade.
+ */
+const smoothWheel = (notches, every) => (time) => {
+  let way = 0;
+  for (let notch = 1; notch <= notches; notch++) {
+    way += between((time - notch * every) / 0.1, 0, 1) * 0.111;
+  }
+  return way;
+};
+/** Each later flight, both ways, by wheel, by Page Down and by a jump. */
+const LATER = WHOLE.slice(1, -1).flatMap(({ top, height }, index) => {
+  const leaves = top + height - 0.2;
+  const arrives = WHOLE[index + 2].top;
+  const name = `flight ${index + 1}`;
+  const notches = Math.ceil((arrives - leaves) / 0.111);
+  const down = smoothWheel(notches, 0.14);
+  return [
+    [`${name}, wheel`, (time) => leaves + down(time), notches * 0.14 + 0.1],
+    [`${name}, wheel up`, (time) => arrives - down(time), notches * 0.14 + 0.1],
+    [`${name}, Page Down`, jump(leaves, leaves + 0.9), 0.2],
+    [`${name}, jump`, jump(leaves, arrives), 0.2],
+    [`${name}, jump up`, jump(arrives, leaves), 0.2],
+  ];
+});
+LATER.push(
+  ["End", jump(0, 11.3), 0.2],
+  ["Home", jump(11.3, 0), 0.2],
+  ["three stops at once", jump(2.5, 8.5), 0.2],
+);
+
+test("on the later flights too: no overshoot, no excess speed, there in time", () => {
+  for (const [device, { kind, limit }] of Object.entries(DEVICES)) {
+    for (const rate of RATES) {
+      for (const [name, input, ends] of LATER) {
+        const where = `${device}, ${rate} a second, ${name}`;
+        const frames = play(input, ends + 3, rate, kind, WHOLE);
+        const way = Math.sign(input(99) - input(0));
+        frames.forEach(({ position, target, speed }, index) => {
+          assert.ok((position - target) * way < 1e-9, `${where}: past it`);
+          assert.ok(Math.abs(speed) <= limit + 1e-9, `${where}: ${speed}`);
+          const step =
+            (position - (frames[index - 1]?.position ?? position)) * way;
+          assert.ok(step > -1e-9, `${where}: a step back of ${step}`);
+        });
+        const late = frames.findLast(
+          ({ position, target, opacity }) =>
+            Math.abs(position - target) > 0.01 || opacity < 1,
+        );
+        const after = (late?.time ?? 0) + 1 / rate - ends;
+        assert.ok(after <= 1, `${where}: ${after} s`);
+        assert.equal(frames.at(-1).position, frames.at(-1).target, where);
+      }
+    }
+  }
+});
+
+test("at a normal pace every flight is flown, and every jump is a fade", () => {
+  for (const { kind } of Object.values(DEVICES)) {
+    for (const [name, input, ends] of LATER) {
+      const { fades } = play(input, ends + 3, 60, kind, WHOLE).at(-1);
+      if (name.includes("wheel")) assert.equal(fades, 0, name);
+      if (/jump|End|Home|three/.test(name)) assert.equal(fades, 1, name);
+    }
+  }
+});
+
 test("follows without overshoot also with the closest value to feel", () => {
   for (const rate of RATES) {
     let camera = { at: 0, speed: 0 };
@@ -188,16 +264,10 @@ const dragged = (speed, end) => (time) => {
   const way = (Math.min(time, 20) * speed) % (2 * end);
   return way < end ? way : 2 * end - way;
 };
-/** The whole visit, where fades are far more frequent than in the trial. */
-const WHOLE = [0, 2.5, 4.5, 6.25, 8.25, 10.5].map((top) => ({
-  top,
-  height: 1,
-}));
-
 test("never dark for long, whatever the visitor does", () => {
   for (const [places, end] of [
     [TRIAL, 3.5],
-    [WHOLE, 10.5],
+    [WHOLE, 11.3],
   ]) {
     const inputs = [dragged(4, end), dragged(1.5, end), dragged(8, end)];
     for (let seed = 1; seed <= 30; seed++) inputs.push(restless(seed, end));
@@ -371,4 +441,149 @@ test("a scroll that stops in the dark is not passed", () => {
       }
     }
   }
+});
+
+/** Standing at the opening, with a way to let time pass: the lights after it. */
+function standing(rate = 60) {
+  const journey = createJourney(TABLES);
+  journey.viewChanged({ kind: "desktop" }, scrollAt(0), true);
+  journey.place(scrollAt(0));
+  const pass = (windows, seconds) =>
+    Array.from({ length: Math.round(seconds * rate) }, () => {
+      journey.step(scrollAt(windows), 1 / rate);
+      return journey.dimmed;
+    });
+  const land = (windows) => {
+    do pass(windows, 1 / rate);
+    while (Math.abs(journey.speed) > 0.5 || journey.opacity !== 1);
+  };
+  return { journey, pass, land };
+}
+
+for (const rate of [20, 28, 60]) {
+  test(`the lights go down with movement and come back, at ${rate}`, () => {
+    const { journey, pass, land } = standing(rate);
+    assert.ok(pass(0, 1).every((dimmed) => dimmed === 0));
+    let since = 0; // seconds since the first movement
+    for (let time = 0; time < 2.5; time += 1 / rate) {
+      pass(time * 0.7, 1 / rate);
+      if (since || Math.abs(journey.speed) > 0.5) since += 1 / rate;
+      if (since > 0.25 + 1e-6) assert.equal(journey.dimmed, 1, `${time}`);
+    }
+    assert.ok(since > 1);
+    land(1.75);
+    // Half a second at rest, then up within a second and never down again.
+    assert.ok(pass(1.75, 0.4).every((dimmed) => dimmed === 1));
+    const lights = pass(1.75, 1.3);
+    assert.equal(lights.at(-1), 0);
+    lights.forEach((dimmed, i) => {
+      const before = lights[i - 1] ?? 1;
+      assert.ok(dimmed <= before && before - dimmed < 1 / rate + 1e-6);
+    });
+  });
+}
+
+test("a fade takes the lights down, a new movement from where they are", () => {
+  const { journey, pass, land } = standing();
+  pass(2.5, 0.4);
+  assert.equal(journey.fades, 1);
+  assert.equal(journey.dimmed, 1);
+  land(2.5);
+  pass(2.5, 1);
+  const { dimmed } = journey;
+  assert.ok(dimmed > 0.3 && dimmed < 0.7);
+  pass(2.2, 1 / 60);
+  assert.ok(journey.dimmed > dimmed && journey.dimmed < dimmed + 0.1);
+});
+
+test("stopped in mid-flight the lights are up at once, and after resuming", () => {
+  const { journey, pass } = standing();
+  for (let time = 0; time < 2; time += 1 / 60) pass(time * 0.7, 1 / 60);
+  assert.equal(journey.dimmed, 1);
+  const { position } = journey;
+  journey.lightsUp();
+  assert.equal(journey.dimmed, 0);
+  assert.equal(journey.position, position);
+  journey.resume(scrollAt(2.2));
+  assert.equal(journey.dimmed, 0);
+  pass(2.2, 0.3);
+  assert.equal(journey.dimmed, 1);
+});
+
+/**
+ * Changes between dim and bright: each swing of the light by 40% of full light
+ * or more is one. Returns the most in any second.
+ */
+function mostChanges(frames) {
+  const changes = [];
+  let [low, high] = [1, 1];
+  let way = 0; // the last change: 1 brighter, -1 darker
+  for (const { time, light } of frames) {
+    low = Math.min(low, light);
+    high = Math.max(high, light);
+    const now = light - low >= 0.4 ? 1 : high - light >= 0.4 ? -1 : 0;
+    if (!now) continue;
+    low = high = light;
+    if (now !== way) changes.push(time);
+    way = now;
+  }
+  return Math.max(
+    ...changes.map(
+      (from) =>
+        changes.filter((time) => time >= from && time < from + 1).length,
+    ),
+  );
+}
+
+test("quick presses on the stop control: three changes a second at most", () => {
+  const rate = 60;
+  // The stop control as `pause()`, `resume()` and `lightUp()` in `stage.js`.
+  for (let every = 6; every <= 60; every += 3) {
+    for (const first of [30, 41, 60, 75]) {
+      const journey = createJourney(TABLES);
+      journey.viewChanged({ kind: "desktop" }, scrollAt(0, WHOLE), true);
+      journey.place(scrollAt(0, WHOLE));
+      let paused = false;
+      let presses = 0;
+      let litAt = -Infinity;
+      let waits = false;
+      const frames = [];
+      for (let index = 1; index < first + every * 10 + rate * 2; index++) {
+        const time = index / rate;
+        const scroll = scrollAt(time * 0.7, WHOLE);
+        if (index === first + presses * every && presses < 10) {
+          presses++;
+          paused = !paused;
+          if (paused) {
+            journey.finishFade(scroll);
+            waits = journey.dimmed > 0;
+          } else {
+            waits = false;
+            journey.resume(scroll);
+          }
+        }
+        if (!paused) journey.step(scroll, 1 / rate);
+        if (waits && time - litAt >= LIGHTS_GAP / 1000) {
+          waits = false;
+          litAt = time;
+          journey.lightsUp();
+        }
+        const { dimmed } = journey;
+        const held = 9 * dimmed * dimmed * (3 - 2 * dimmed);
+        frames.push({ time, light: 1 / (1 + held) });
+      }
+      const most = mostChanges(frames);
+      assert.ok(most <= 3, `every ${every} frames from ${first}: ${most}`);
+    }
+  }
+});
+
+test("the lights are in the shader: three.js still has the line for them", () => {
+  // `stage.js` replaces that line. If it did not find it, nothing would tell.
+  const shader = ShaderChunk.tonemapping_pars_fragment;
+  assert.match(shader, /float held = toneMappingExposure - 1\.;/);
+  assert.doesNotMatch(
+    shader,
+    /CustomToneMapping\( vec3 color \) \{ return color/,
+  );
 });

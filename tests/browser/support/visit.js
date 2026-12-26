@@ -3,7 +3,7 @@
  * three kinds of address, and a `visit` whose time the test moves itself.
  */
 import { execFile } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +34,9 @@ class Visit {
   /** @param {import("@playwright/test").Page} page */
   constructor(page) {
     this.page = page;
-    this.stopControl = page.getByRole("button", { name: /^Hərəkəti/ });
+    this.stopControl = page.getByRole("button", {
+      name: /^(Hərəkəti|Stop|Resume|Остановить|Включить)/,
+    });
     this.html = page.locator("html");
     /** Errors that a visitor's browser would report. */
     this.errors = [];
@@ -275,7 +277,7 @@ export const test = base.extend({
    *
    * After the test: no script error, and nothing asked of another address.
    */
-  open: async ({ browser, address }, use) => {
+  open: async ({ browser, address, site }, use) => {
     const visits = [];
     /**
      * @param {object} [options]
@@ -287,9 +289,13 @@ export const test = base.extend({
      * @param {boolean} [options.reducedMotion]
      * @param {string | null} [options.graphicsCard] null: the browser's own,
      *   which is software and therefore refused
+     * @param {Record<string, any>} [options.settings] what the Founder has
+     *   typed into the settings file; only artificial contact details
      * @param {boolean} [options.realTime] time passes by itself
      * @param {(page: import("@playwright/test").Page) => Promise<any>} [options.before]
      *   before the page is opened
+     * @param {"load" | "domcontentloaded"} [options.until] how far the page has
+     *   to be loaded; "load" when missing
      */
     const open = async ({
       size = DESKTOP,
@@ -299,8 +305,10 @@ export const test = base.extend({
       touch = false,
       reducedMotion = false,
       graphicsCard = "Adreno (TM) 660",
+      settings,
       realTime = false,
       before,
+      until = "load",
     } = {}) => {
       const context = await browser.newContext({
         viewport: size,
@@ -313,13 +321,34 @@ export const test = base.extend({
       const visit = new Visit(page);
       visits.push({ visit, context, origin: new URL(where).origin });
       if (!realTime) {
+        // The test's clock has no navigation entry, from which the page learns
+        // that it was reloaded. Keep the browser's own.
+        await page.addInitScript(() => {
+          const real = performance;
+          const ask = real.getEntriesByType.bind(real);
+          window.realNavigation = () => ask("navigation");
+        });
         await page.clock.install({ time: 0 });
         await page.clock.pauseAt(1000);
+        await page.addInitScript(() => {
+          const ask = performance.getEntriesByType?.bind(performance);
+          performance.getEntriesByType = (type) =>
+            type === "navigation" ? realNavigation() : (ask?.(type) ?? []);
+        });
+      }
+      if (settings) {
+        const file = await readFile(join(site, "settings.js"), "utf8");
+        await page.route("**/settings.js", (route) =>
+          route.fulfill({
+            contentType: "text/javascript",
+            body: `${file}\nObject.assign(RTF_SETTINGS, ${JSON.stringify(settings)});`,
+          }),
+        );
       }
       await page.addInitScript({ path: tool("scene-access.js") });
       await page.addInitScript(controlPage, { graphicsCard });
       await before?.(page);
-      await page.goto(new URL(path, where).href);
+      await page.goto(new URL(path, where).href, { waitUntil: until });
       await page.evaluate(() => document.fonts.ready);
       return visit;
     };
@@ -358,3 +387,36 @@ export function fadesIn(seen) {
     ({ light }, index) => index > 0 && light < 1 && seen[index - 1].light === 1,
   ).length;
 }
+
+/** As on most computers, where a scrollbar takes part of the width. */
+export const testWithScrollbar = test.extend({
+  launchOptions: [
+    async ({ launchOptions }, use) =>
+      use({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] }),
+    { scope: "worker" },
+  ],
+});
+
+const madeUpPicture = sharp({
+  create: { width: 60, height: 40, channels: 3, background: "#432" },
+})
+  .avif()
+  .toBuffer();
+
+/**
+ * Made-up still pictures instead of the site's own, so that a test does not
+ * depend on them. Give the result as `before`.
+ * @param {(name: string) => "arrives" | "fails" | "hangs"} [fate]
+ */
+export const stillPictures =
+  (fate = () => "arrives") =>
+  (page) =>
+    page.route("**/assets/still/*.avif", async (route) => {
+      const what = fate(route.request().url().split("/").at(-1));
+      if (what === "hangs") return;
+      if (what === "fails") return route.abort();
+      await route.fulfill({
+        contentType: "image/avif",
+        body: await madeUpPicture,
+      });
+    });

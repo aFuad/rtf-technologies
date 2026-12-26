@@ -1,15 +1,60 @@
-.services .text p {
+/* The services, "where to start" (`begin`) and the idea in words (`idea`). */
+
+:is(.services, .begin, .idea) .text p {
   margin-top: var(--space-4);
 }
-html[data-kind="low"] .services .text p {
+html[data-kind="low"] :is(.services, .begin, .idea) .text p {
   margin-top: var(--space-2);
 }
-html:not([data-kind="desktop"], [data-kind="low"]) .services .text p {
+html:not([data-kind="desktop"], [data-kind="low"])
+  :is(.services, .begin, .idea)
+  .text
+  p {
   margin-top: 10px;
 }
 
 /* Short phones: the picture keeps the upper part, the text grows downwards. */
-html:is([data-kind="short"], [data-kind="very-low"]) .services .section {
+html:is([data-kind="short"], [data-kind="very-low"])
+  :is(.services .section, .idea) {
   justify-content: flex-start;
   padding-top: 57svh;
+}
+
+/* ---- "Where to start": as long as its text, but a visitor who arrives here has
+   to be in it, and that is decided by the middle of the window. Otherwise the
+   next language switch would open the idea, and without 3D the logo row of
+   phones would come back over the title. */
+
+.begin {
+  min-height: 58svh;
+  padding-top: max(
+    8svh,
+    var(--page-top) + var(--header-height) + var(--header-fade)
+  );
+}
+.begin .numbered {
+  margin-top: 14px;
+}
+html:not([data-kind="desktop"]) .begin .numbered {
+  margin-top: var(--space-2);
+}
+
+/* ---- The idea in words. With flights it scrolls by at a fixed place inside
+   the climb and adds nothing to its length. */
+
+.flight {
+  position: relative;
+}
+html[data-length="long"] .flight .idea {
+  --above-contact: 10svh;
+  position: absolute;
+  inset: auto 0 var(--above-contact);
+  min-height: 0;
+  padding-block: 0;
+}
+/* The text is gone before the gold logo rests, which needs the same place. */
+html[data-length="long"]:not([data-kind="desktop"], [data-kind="low"])
+  .flight
+  .idea {
+  --above-contact: 28svh;
 }

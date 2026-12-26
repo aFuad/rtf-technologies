@@ -6,6 +6,7 @@ import {
   expect,
   fadesIn,
   heldScene,
+  stillPictures,
   test,
 } from "./support/visit.js";
 
@@ -16,10 +17,14 @@ for (const [name, size, touch] of [
   ["computer", DESKTOP, false],
   ["phone", PHONE, true],
 ]) {
-  test(`stopped, the last picture stays wherever one scrolls, on a ${name}`, async ({
+  test(`stopped without still pictures, the last one stays wherever one scrolls, on a ${name}`, async ({
     open,
   }) => {
-    const visit = await open({ size, touch });
+    const visit = await open({
+      size,
+      touch,
+      before: stillPictures(() => "fails"),
+    });
     await visit.arrive();
     // At rest the city moves by itself; otherwise there is nothing to stop.
     await visit.pass(2000);
@@ -29,7 +34,10 @@ for (const [name, size, touch] of [
 
     await visit.scrollTo(1.2);
     await visit.pass(200);
+    expect((await visit.state()).dimmed, "down in a flight").toBeGreaterThan(0);
     await visit.stopControl.click();
+    // motion.md, section 3: the frozen picture is never dim.
+    expect((await visit.state()).dimmed).toBe(0);
     await expect(visit.stopControl).toHaveAccessibleName(RESUME);
     expect(await visit.data()).toMatchObject({
       view: "still",
@@ -89,9 +97,17 @@ test("a stop during a fade never leaves the picture dark", async ({ open }) => {
     await visit.stopControl.click();
 
     await expect(visit.page.locator("canvas")).toHaveCSS("opacity", "1");
-    expect(await visit.state()).toMatchObject({ position, veil: 0 });
+    // Position, and in the same moment the lights (motion.md, section 3).
+    expect(await visit.state()).toMatchObject({
+      position,
+      veil: 0,
+      dimmed: 0,
+    });
+    const frozen = await visit.get("pictures");
+    expect(frozen).toBeGreaterThan(pictures);
+    expect(frozen).toBeLessThanOrEqual(pictures + 2);
     await visit.pass(1000);
-    expect(await visit.get("pictures"), "drawn once").toBe(pictures + 1);
+    expect(await visit.get("pictures"), "and never again").toBe(frozen);
     await visit.stopControl.click();
   }
 });
@@ -195,3 +211,48 @@ test("turned while stopped, the same moment is drawn once in the new size", asyn
   await visit.pass(1500);
   expect(await visit.data()).toMatchObject({ view: "3d", kind: "low" });
 });
+
+for (const [name, size] of [
+  ["computer", DESKTOP],
+  ["phone", PHONE],
+]) {
+  test(`stopped, the nearest stop's still picture takes over, on a ${name}`, async ({
+    open,
+  }) => {
+    const visit = await open({ size, before: stillPictures() });
+    await visit.arrive();
+    await visit.scrollTo(1.2);
+    await visit.pass(200);
+    await visit.stopControl.click();
+    const pictures = await visit.get("pictures");
+    const shown = visit.page.locator('.still[data-state="shown"]');
+    // The idea is shorter than a window: the visitor is in it when it stands
+    // in the middle.
+    const idea = await visit.page.evaluate(() => {
+      const box = document.querySelector("#idea").getBoundingClientRect();
+      return ((box.top + box.bottom) / 2 + scrollY) / innerHeight - 0.5;
+    });
+    for (const id of ["web", "design", "idea", "contact", "opening"]) {
+      await visit.scrollTo(id === "idea" ? idea : id);
+      const stop = id === "idea" ? "opening" : id;
+      await expect(async () => {
+        await visit.pass(500);
+        await expect(shown).toHaveAttribute(
+          "src",
+          new RegExp(`/still/${stop}-`),
+          { timeout: 50 },
+        );
+      }).toPass();
+      await visit.finishTransitions();
+      await expect(shown).toBeVisible();
+      await expect(visit.page.locator(".scene")).toBeHidden();
+    }
+    expect(await visit.get("pictures"), "nothing drawn").toBe(pictures);
+    // Resuming brings the 3D back, at the place where the page is now.
+    await visit.stopControl.click();
+    await visit.arrive();
+    await visit.pass(1500);
+    expect(await visit.state()).toMatchObject({ position: 0, veil: 0 });
+    await expect(visit.page.locator(".scene")).toBeVisible();
+  });
+}

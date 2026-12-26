@@ -3,6 +3,7 @@
  * something is missing. Only on the Founder's own computer, always in
  * Azerbaijani, whatever the page's language.
  */
+import { pageAddress, readSettings } from "./settings.js";
 
 const OWN_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -33,6 +34,75 @@ const STILL_TEXTS = {
 };
 /** The checks that `?view=3d` skips. For other reasons the link would not help. */
 const SKIPPED = ["reduced-motion", "software", "too-slow"];
+
+const ENTRY_NAMES = {
+  telefon: "Telefon",
+  whatsapp: "WhatsApp",
+  sosial: "Sosial şəbəkə",
+  unvan: "Ünvan",
+  is_saatlari: "İş saatları",
+  ingilis_yoxlanilib: "İngilis dili yoxlanılıb",
+  rus_yoxlanilib: "Rus dili yoxlanılıb",
+};
+const PART_NAMES = { az: "", en: " (ingiliscə)", ru: " (rusca)" };
+
+const PREVIEW_TEXT =
+  "Keçid önizləməsi: sayt ünvanı hələ səhifələrə yazılmayıb. LOCALHOST.cmd faylını bir dəfə açın, sonra saytı yükləyin.";
+
+/**
+ * Why an entry was rejected, and its correct form.
+ * @param {import("./settings.js").Problem} problem
+ */
+export function problemText({ entry, reason, part }) {
+  switch (entry) {
+    case "file":
+      return "settings.js faylı oxunmadı. Dırnaq və vergülləri yoxlayın. O vaxta qədər əlaqə yerləri boş görünür.";
+    case "name":
+      return `“${part.slice(0, 30)}” adlı yer yoxdur. İki nöqtədən əvvəlki adları dəyişməyin, hamısı kiçik hərflədir.`;
+    case "yoxlama":
+      return "Parametr faylında hərflər pozulub. Faylı Notepad-da UTF-8 kimi yadda saxlayın.";
+    case "email":
+      return "E-poçt: ünvan düz deyil. Belə yazın: ad@sayt.az.";
+    case "sayt_unvani":
+      return "Sayt ünvanı: ünvan düz deyil. https:// ilə başlayan tam ünvanı yazın.";
+  }
+  if (reason === "too-many") {
+    return "Sosial şəbəkələr: ən çoxu 4 keçid göstərilir. Artığını silin.";
+  }
+  const name = ENTRY_NAMES[entry];
+  switch (entry) {
+    case "telefon":
+    case "whatsapp":
+      return `${name}: ${
+        reason === "count" ? "rəqəmlərin sayı düz deyil" : "nömrə oxunmadı"
+      }. Belə yazın: +994 və 9 rəqəm.`;
+    case "sosial":
+      return `${name}${part ? ` ${part}` : ""}: keçid düz deyil. https:// ilə başlayan tam ünvanı yazın.`;
+    case "unvan":
+    case "is_saatlari":
+      return `${name}${PART_NAMES[part]}: ${
+        reason === "too-long"
+          ? "mətn çox uzundur. Ən çoxu 120 işarə yazın."
+          : "mətn oxunmadı. Onu dırnaq içində yazın."
+      }`;
+    default:
+      return `${name}: yalnız true və ya false yazın.`;
+  }
+}
+
+/** What the settings file gives the notice to say. */
+function settingsNews() {
+  const { values, problems } = readSettings(window.RTF_SETTINGS);
+  const site = values.sayt_unvani;
+  const page = document.querySelector(".language[aria-current]");
+  const written = document.querySelector('meta[property="og:url"]')?.content;
+  const missing =
+    site && written !== pageAddress(site, page.getAttribute("href"));
+  return {
+    entries: problems.map(problemText),
+    preview: missing ? PREVIEW_TEXT : undefined,
+  };
+}
 
 /**
  * What the notice says, or undefined when there is nothing to say.
@@ -86,8 +156,8 @@ export function createNotice(onResize) {
   const skip = document.querySelector(".skip");
   const forced =
     new URLSearchParams(location.search).get("view") === "3d" || undefined;
-  let state = { forced };
   let dismissed = !isOwnComputer(location);
+  let state = dismissed ? {} : { forced, ...settingsNews() };
   let notice;
   let open = false;
 
@@ -129,6 +199,31 @@ export function createNotice(onResize) {
     onResize();
   });
 
+  /** Puts the present state into the page. */
+  function show() {
+    const text = noticeText(state);
+    if (dismissed || !text) return false;
+    title.textContent = text.title;
+    list.replaceChildren(...text.items.map(itemOf));
+    if (!notice) {
+      const row = create("div", "notice-row", title, details, close);
+      notice = create("div", "notice", row, list);
+      notice.lang = "az";
+      notice.setAttribute("role", "status");
+      showList();
+      skip.before(notice);
+      // Read aloud is only what changes after the region is there.
+      setTimeout(
+        () => title.replaceChildren(title.textContent),
+        ANNOUNCE_AFTER,
+      );
+    }
+    return true;
+  }
+
+  // What the settings file says is known now. The page is measured after this.
+  show();
+
   return {
     /** How far down it reaches, measured from the top of the page. */
     get height() {
@@ -149,24 +244,7 @@ export function createNotice(onResize) {
      */
     tell(news) {
       state = { ...state, ...news };
-      const text = noticeText(state);
-      if (dismissed || !text) return;
-      title.textContent = text.title;
-      list.replaceChildren(...text.items.map(itemOf));
-      if (!notice) {
-        const row = create("div", "notice-row", title, details, close);
-        notice = create("div", "notice", row, list);
-        notice.lang = "az";
-        notice.setAttribute("role", "status");
-        showList();
-        skip.before(notice);
-        // Read aloud is only what changes after the region is there.
-        setTimeout(
-          () => title.replaceChildren(title.textContent),
-          ANNOUNCE_AFTER,
-        );
-      }
-      onResize();
+      if (show()) onResize();
     },
   };
 }

@@ -2,7 +2,9 @@
  * The three languages: which one still carries the review note, and links that
  * open the same section and keep motion stopped (`architecture.md`, section 2).
  */
+import { arrivalAt, placeAt } from "../stops.js";
 import { staysHere } from "./jumps.js";
+import { measureSections } from "./view.js";
 
 /** The Founder's mark for each language that a fluent reader has to check. */
 const CHECKED_MARKS = { en: "ingilis_yoxlanilib", ru: "rus_yoxlanilib" };
@@ -37,16 +39,6 @@ export function withoutStill(address) {
   return url.href;
 }
 
-/**
- * The section in the middle of the window. A flight belongs to the section it
- * leads to, as in `keepPlace` (`stops.js`).
- * @param {{ id: string, bottom: number }[]} sections in order
- * @param {number} middle measured like `bottom`
- */
-export function sectionAt(sections, middle) {
-  return (sections.find(({ bottom }) => middle < bottom) ?? sections.at(-1)).id;
-}
-
 /** The opening needs no name: it is where a page begins. */
 export function languageAddress(file, section, still) {
   const hash = section === "opening" ? "" : `#${section}`;
@@ -57,6 +49,39 @@ export function languageAddress(file, section, still) {
 export function rememberStill(still, address = location.href) {
   history.replaceState(still ? { still: true } : null, "", address);
 }
+
+/** Down to where the header covers the page, its fade included, in pixels. */
+function headerEnd() {
+  // In very low windows only the logo stays, and the row scrolls away.
+  const bottoms = [".header-row", ".header-logo"].map(
+    (name) => document.querySelector(name).getBoundingClientRect().bottom,
+  );
+  const styles = getComputedStyle(document.documentElement);
+  return (
+    Math.max(...bottoms) + parseFloat(styles.getPropertyValue("--header-fade"))
+  );
+}
+
+/**
+ * An address with a section inside a flight. The browser puts its beginning at
+ * the window's upper edge, under the header; it belongs in the middle, or just
+ * below the header if it is too long for that.
+ */
+function arriveInFlight() {
+  const here = measuredSections().find(({ id }) => `#${id}` === location.hash);
+  if (!here?.inFlight) return;
+  const top = here.top * innerHeight;
+  // Anywhere else the visitor has scrolled, or the browser has gone back there.
+  if (Math.abs(top) >= 2) return;
+  const middle = arrivalAt(here) * innerHeight;
+  scrollBy({ top: Math.min(middle, top - headerEnd()), behavior: "instant" });
+}
+
+const measuredSections = () =>
+  measureSections(
+    document.documentElement.dataset.length === "long",
+    innerHeight,
+  );
 
 export function startLanguages() {
   const stop = document.querySelector(".stop");
@@ -81,6 +106,10 @@ export function startLanguages() {
   addEventListener("popstate", remember);
   addEventListener("hashchange", remember);
 
+  arriveInFlight();
+  // Some browsers go to the section only now.
+  addEventListener("load", arriveInFlight, { once: true });
+
   for (const link of document.querySelectorAll(".language")) {
     const address = link.getAttribute("href");
     const prepare = (event) => {
@@ -88,14 +117,9 @@ export function startLanguages() {
         event.preventDefault();
         return;
       }
-      const sections = [...document.querySelectorAll("[data-section]")].map(
-        (section) => ({
-          id: section.id,
-          bottom: section.getBoundingClientRect().bottom,
-        }),
-      );
-      const here = sectionAt(sections, innerHeight / 2);
-      link.setAttribute("href", languageAddress(address, here, isStopped()));
+      const sections = measuredSections();
+      const { id } = sections[placeAt(0, sections)];
+      link.setAttribute("href", languageAddress(address, id, isStopped()));
       // Only for this click: a copied link says nothing about stopped motion.
       setTimeout(() => link.setAttribute("href", address));
     };

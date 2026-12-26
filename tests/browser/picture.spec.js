@@ -1,15 +1,12 @@
 /** The picture itself. Only these tests let the graphics chip draw. */
 import { markOutline } from "../../src/logo/mark.js";
-import { DESKTOP, PHONE, expect, test as base } from "./support/visit.js";
-
-const test = base.extend({
-  launchOptions: [
-    async ({ launchOptions }, use) =>
-      // As on most computers, where a scrollbar takes part of the width.
-      use({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] }),
-    { scope: "worker" },
-  ],
-});
+import {
+  DESKTOP,
+  PHONE,
+  expect,
+  stillPictures,
+  testWithScrollbar as test,
+} from "./support/visit.js";
 
 /** Brighter than the glow around the city, darker than outline and shoreline. */
 const LIT = 30;
@@ -194,8 +191,10 @@ test("the traffic moves at rest, and nothing else does", async ({ open }) => {
   expect(movedIn((x) => x < 640)).toBe(0);
 });
 
-test("the frozen picture is the same to the pixel", async ({ open }) => {
-  const visit = await open();
+test("without still pictures the frozen picture is the same to the pixel", async ({
+  open,
+}) => {
+  const visit = await open({ before: stillPictures(() => "fails") });
   await visit.arrive();
   await visit.scrollTo(1.2);
   await visit.pass(1500);
@@ -237,7 +236,13 @@ for (const [name, size] of [
     await visit.arrive();
     await visit.style("main .text * { color: transparent !important }");
     let measured = 0;
-    for (const windows of [0, 0.2, 0.4, 0.6, 1.8, 2, 2.3, 2.5, 2.8, 3.1]) {
+    const { length } = await visit.place();
+    const services = [4.2, 5.2, 6.2, 7.2, 8.2, 9, 9.4, 9.8, 10.2, 10.6];
+    for (const windows of [
+      ...[0, 0.2, 0.4, 0.6, 1.8, 2, 2.3, 2.5, 2.8, 3.1],
+      ...services,
+      length - 1,
+    ]) {
       await visit.scrollTo(windows);
       await visit.pass(1500);
       await visit.set({ drawing: true });
@@ -265,7 +270,7 @@ for (const [name, size] of [
         ).toBeGreaterThanOrEqual(4.5);
       }
     }
-    expect(measured).toBeGreaterThan(20);
+    expect(measured).toBeGreaterThan(50);
   });
 }
 
@@ -277,7 +282,9 @@ function textLines() {
   const bar = document.querySelector(".bar").getBoundingClientRect();
   const lowest = bar.height ? bar.top - 18 : innerHeight;
   return [
-    ...document.querySelectorAll(".offer, .more-line, .title, #web p, dt, dd"),
+    ...document.querySelectorAll(
+      ".offer, .more-line, .title, main p, li, dt, dd",
+    ),
   ].flatMap((element) => {
     const range = document.createRange();
     range.selectNodeContents(element);
@@ -291,3 +298,42 @@ function textLines() {
       }));
   });
 }
+
+test("US-10/AC-8: the town's lights lie as pillars on the dark water, on a phone", async ({
+  open,
+}) => {
+  const visit = await open({ size: PHONE });
+  await visit.arrive();
+  await visit.showOnly(".scene");
+  // Open water between the far shore and the roofs. Without light it is even.
+  for (const { position, clip, least } of [
+    {
+      position: 3.8,
+      clip: { x: 40, y: 265, width: 110, height: 45 },
+      least: 1.35,
+    },
+    {
+      position: 4,
+      clip: { x: 275, y: 245, width: 110, height: 50 },
+      least: 2,
+    },
+  ]) {
+    await visit.page.evaluate((at) => {
+      sceneAccess.scene.pause();
+      control.drawing = true;
+      sceneAccess.scene.inspect.draw({ position: at, level: "medium" });
+    }, position);
+    const { data, info } = await visit.pixels(clip);
+    const columns = Array.from({ length: info.width }, (_, x) =>
+      middle(
+        Array.from({ length: info.height }, (_, y) => {
+          const start = (y * info.width + x) * info.channels;
+          return brightest(data.subarray(start, start + 3));
+        }),
+      ),
+    ).toSorted((a, b) => a - b);
+    const bright = columns[Math.floor(columns.length * 0.9)];
+    const dark = columns[Math.floor(columns.length * 0.1)];
+    expect(bright / dark, `at ${position}`).toBeGreaterThan(least);
+  }
+});

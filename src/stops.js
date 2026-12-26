@@ -29,7 +29,7 @@
 import { isTall } from "./window-kind.js";
 
 /** Length of the flight that leaves each position, in small window heights. */
-export const FLIGHT_LENGTHS = [1.5, 1, 0.75, 1, 1.25];
+export const FLIGHT_LENGTHS = [1.5, 1.25, 0.75, 1, 1.25];
 
 /** The camera arrives this much before a section's place, and leaves so much earlier. */
 export const HOLD_BEFORE = 0.2;
@@ -263,8 +263,10 @@ export function cameraAt(position, view) {
 }
 
 /**
- * Where the sections stand on the page, in small window heights.
- * @typedef {{ top: number, height: number }} Place
+ * Where a section stands on the page, in small window heights. `inFlight`: it
+ * scrolls by inside a flight and is no stop of the camera. That is `idea` on the
+ * long page only; on the short one it is a section like the others.
+ * @typedef {{ top: number, height: number, inFlight?: boolean }} Place
  */
 
 /**
@@ -290,31 +292,69 @@ export function progressAt(scrolled, places) {
 }
 
 /**
+ * The section in which the visitor is, for `keepPlace` and the language switch:
+ * the one in the middle of the window. A flight belongs to the section it leads
+ * to, unless a section inside the flight can be seen (US-13/AC-5).
+ * @param {number} scrolled
+ * @param {Place[]} places all sections, in order
+ * @returns {number} its index
+ */
+export function placeAt(scrolled, places) {
+  const middle = scrolled + 0.5;
+  let index = places.findIndex(
+    ({ top, height, inFlight }) => !inFlight && middle < top + height,
+  );
+  if (index === -1) index = places.length - 1;
+  const seen = places[index - 1];
+  return seen?.inFlight &&
+    middle < places[index].top &&
+    seen.top < scrolled + 1 &&
+    seen.top + seen.height > scrolled
+    ? index - 1
+    : index;
+}
+
+/**
+ * Where to scroll to arrive at a section: its beginning, or with it in the
+ * middle of the window if it lies inside a flight.
+ * @param {Place} place
+ */
+export function arrivalAt({ top, height, inFlight }) {
+  return inFlight ? top + height / 2 - 0.5 : top;
+}
+
+/**
  * Where to scroll after the window has changed, so that the visitor stays in
- * the same section (US-10/AC-5). A flight belongs to the section it leads to.
+ * the same section (US-10/AC-5).
  * @param {number} scrolled in the old window
  * @param {Place[]} before all sections in the old window
  * @param {Place[]} after the same sections in the new window
- * @param {boolean} turned between wide and tall: a flight ends at its section
+ * @param {boolean} turned between wide and tall: a flight, or a section that is
+ *   still coming in, ends at the beginning of its section
  * @returns {number} in small heights of the new window
  */
 export function keepPlace(scrolled, before, after, turned) {
   const middle = scrolled + 0.5;
-  for (let index = 0; index < before.length; index++) {
-    const old = before[index];
-    const now = after[index];
-    if (middle < old.top) {
-      if (turned) return now.top;
-      const from = before[index - 1];
-      const nowFrom = after[index - 1];
-      const start = from.top + from.height;
-      const nowStart = nowFrom.top + nowFrom.height;
-      const part = (middle - start) / (old.top - start);
-      return nowStart + part * (now.top - nowStart) - 0.5;
-    }
-    if (middle < old.top + old.height || index === before.length - 1) {
-      return now.top + ((scrolled - old.top) / old.height) * now.height;
-    }
+  const index = placeAt(scrolled, before);
+  const old = before[index];
+  const now = after[index];
+  // A text stands at the bottom of its section. One that was just coming in
+  // could be below the window after turning, so the section arrives in full.
+  // Not the first: above it is only a notice, and nothing comes in there.
+  if (turned && index > 0 && (old.inFlight || scrolled < old.top)) {
+    return arrivalAt(now);
   }
-  return scrolled;
+  if (!old.inFlight && middle >= old.top) {
+    return now.top + ((scrolled - old.top) / old.height) * now.height;
+  }
+
+  // The same part of the flight, or of what stands in it.
+  const edgesOf = (places) =>
+    places.flatMap(({ top, height }) => [top, top + height]);
+  const edges = edgesOf(before);
+  const next = edges.findIndex((edge) => middle < edge);
+  const [start, end] = [edges[next - 1], edges[next]];
+  const [nowStart, nowEnd] = edgesOf(after).slice(next - 1, next + 1);
+  const part = (middle - start) / (end - start);
+  return nowStart + part * (nowEnd - nowStart) - 0.5;
 }

@@ -25,6 +25,12 @@ const VEIL = {
   dark: 0.2,
   show: 0.8,
 };
+/**
+ * The lights go down while the picture moves, or it would flash (I-91): seconds
+ * down, at rest before they return, and back up. From `moves` degrees a second
+ * on it moves. Never shorten these without a new flash test, TS-30.
+ */
+const LIGHTS = { moves: 0.5, down: 0.25, rest: 0.5, up: 1 };
 /** Longest step of the camera after a stall, in seconds. */
 export const FRAME_MAX = 0.05;
 /** Longest step of a fade after a stall. */
@@ -164,11 +170,27 @@ export function createJourney(paceTables) {
   let windows; // scrolled length in the last frame
   let fadeWanted = false;
   let fades = 0;
+  let dimmed = 0; // the lights: 1 is down
+  let restFor = Infinity;
 
   const positionAt = (degrees) => ways[shape].positionAt(degrees);
 
   function land() {
     camera = { at: goal, speed: 0 };
+  }
+
+  function lightsUp() {
+    dimmed = 0;
+    restFor = Infinity;
+  }
+
+  /** Lets the lights down or up. A fade counts as movement. */
+  function dim(seconds) {
+    const moves = veil !== "clear" || Math.abs(camera.speed) > LIGHTS.moves;
+    restFor = moves ? 0 : restFor + seconds;
+    const change =
+      restFor < LIGHTS.rest ? seconds / LIGHTS.down : -seconds / LIGHTS.up;
+    dimmed = Math.min(1, Math.max(0, dimmed + change));
   }
 
   function startFade() {
@@ -202,6 +224,10 @@ export function createJourney(paceTables) {
     get opacity() {
       return opacity;
     },
+    /** How far the lights are down, 0 to 1. */
+    get dimmed() {
+      return dimmed;
+    },
     /** How many fades have begun; a flight with one was not flown. */
     get fades() {
       return fades;
@@ -224,6 +250,7 @@ export function createJourney(paceTables) {
       land();
       veil = "clear";
       opacity = 1;
+      lightsUp();
     },
 
     /**
@@ -271,7 +298,11 @@ export function createJourney(paceTables) {
           clearFor = 0;
         }
       }
+      dim(fade);
     },
+
+    /** At once, for a stop in mid-flight: the frozen picture is never dim. */
+    lightsUp,
 
     /**
      * A fade that hides a change, as soon as the rules on darkness allow. May be

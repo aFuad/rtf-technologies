@@ -4,7 +4,8 @@
  * quality the device can bear.
  */
 import {
-  ACESFilmicToneMapping,
+  CustomToneMapping,
+  ShaderChunk,
   OrthographicCamera,
   PerspectiveCamera,
   WebGLRenderer,
@@ -32,14 +33,37 @@ const LONGEST_WAIT = 2000;
 /** From straight above: units of the plan along the canvas's shorter side. */
 const ABOVE_SPAN = 110;
 
+/**
+ * How strongly bright light is held back while the picture moves (I-91). Never
+ * lower it without a new flash test, TS-30.
+ */
+const HELD_BACK = 9;
+/**
+ * So long, in ms, between two stops that light up a moving picture at once: then
+ * it changes between dim and bright at most three times in any second.
+ */
+export const LIGHTS_GAP = 1000;
+
+// Tone mapping of our own: ACES, and in movement brightness L becomes
+// L / (1 + 9 L), a little warmer. `toneMappingExposure` carries 1 to 10.
+ShaderChunk.tonemapping_pars_fragment =
+  ShaderChunk.tonemapping_pars_fragment.replace(
+    "vec3 CustomToneMapping( vec3 color ) { return color; }",
+    `vec3 CustomToneMapping( vec3 color ) {
+  color = ACESFilmicToneMapping(color * ${EXPOSURE.toFixed(2)} / toneMappingExposure);
+  float held = toneMappingExposure - 1.;
+  color /= 1. + held * dot(color, vec3(.2126, .7152, .0722));
+  return color * mix(vec3(1.), vec3(1.1, .97, .72), held / ${HELD_BACK.toFixed(1)});
+}`,
+  );
+
 function createRenderer(canvas) {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: "high-performance",
   });
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = EXPOSURE;
+  renderer.toneMapping = CustomToneMapping;
   return renderer;
 }
 
@@ -104,11 +128,13 @@ export function createStage(canvas, options, journey) {
   let quick = 0;
   let time = 0; // of the traffic, in seconds
   let awake = 0; // seconds since the traffic began to move
-  let changedAt; // time of the last viewChanged() that a frame's time may contain
+  let changedAt; // end of the last viewChanged() that a frame's time may contain
   let lower = false; // the level must go down
   let waited = 0;
   let shownPosition;
   let shownOpacity = 1;
+  let litAt = -Infinity; // when a stop last lit up a moving picture
+  let lighting; // the timer for a stop too soon after that
 
   // ---- drawing
 
@@ -161,6 +187,8 @@ export function createStage(canvas, options, journey) {
   }
 
   function draw(moment) {
+    renderer.toneMappingExposure =
+      1 + HELD_BACK * soft([0, 1], moment.dimmed ?? journey.dimmed);
     const quality = LEVELS[moment.level];
     const view = getView();
     const pose = cameraAt(moment.position, view);
@@ -275,7 +303,23 @@ export function createStage(canvas, options, journey) {
 
   function stop() {
     over = true;
+    clearTimeout(lighting);
     halt();
+  }
+
+  /**
+   * The frozen picture gets its full light. After quick presses it waits a
+   * little, so that the whole picture never flashes.
+   */
+  function lightUp() {
+    const wait = litAt + LIGHTS_GAP - performance.now();
+    if (wait > 0) {
+      lighting = setTimeout(lightUp, wait);
+      return;
+    }
+    litAt = performance.now();
+    journey.lightsUp();
+    drawNow();
   }
 
   // ---- events
@@ -333,11 +377,14 @@ export function createStage(canvas, options, journey) {
       // Never frozen in the dark.
       if (over) return;
       const faded = journey.finishFade(getScroll());
-      if (faded && prepared) drawNow();
+      if (!prepared) return;
+      if (faded) drawNow();
+      if (journey.dimmed) lightUp();
     },
     resume() {
       if (!paused) return;
       paused = false;
+      clearTimeout(lighting);
       awake = 0;
       journey.resume(getScroll());
       run();
@@ -345,10 +392,11 @@ export function createStage(canvas, options, journey) {
     /** The rules are in `index.js`, "When the view changes". */
     viewChanged() {
       if (over) return;
-      changedAt = performance.now();
       measure();
       journey.viewChanged(getView(), getScroll(), paused || !ready);
       if (prepared) drawNow();
+      // At the end: the next frame may be dated before this work was finished.
+      changedAt = performance.now();
     },
     dispose() {
       stop();
@@ -360,8 +408,15 @@ export function createStage(canvas, options, journey) {
       if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     },
     inspect: {
-      draw({ position, time: at = 0, level: as = level, camera, enlarge }) {
-        draw({ position, time: at, level: as, camera, enlarge });
+      draw({
+        position,
+        time: at = 0,
+        level: as = level,
+        camera,
+        enlarge,
+        dimmed = 0,
+      }) {
+        draw({ position, time: at, level: as, camera, enlarge, dimmed });
         const { calls, triangles } = renderer.info.render;
         return { calls, triangles };
       },
@@ -373,6 +428,7 @@ export function createStage(canvas, options, journey) {
         position: journey.position,
         target: journey.target,
         speed: journey.speed,
+        dimmed: journey.dimmed,
         veil: 1 - journey.opacity,
         time,
         level,

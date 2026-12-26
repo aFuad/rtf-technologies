@@ -14,36 +14,93 @@ import { cameraAt, cameraSet, CAMERA_SET_NAMES } from "../../src/stops.js";
 import { windowKind } from "../../src/window-kind.js";
 import { readArguments, viewOf } from "../../tools/still.mjs";
 
+/** The page after the web section left out: IT, "where to start", idea, contact. */
+const shortEnd = [
+  { top: 0, height: 1, stop: 0 },
+  { top: 1, height: 1, stop: 4 },
+  { top: 2, height: 0.6, stop: 4 },
+  { top: 2.6, height: 1, stop: 4, picture: 0 },
+  { top: 3.6, height: 1, stop: 5 },
+];
+/** The same with the climb of 1.25 after "where to start". */
+const longEnd = [
+  ...shortEnd.slice(0, 3),
+  { top: 3.2, height: 0.4, inFlight: true, stop: 4, picture: 0 },
+  { top: 3.85, height: 1, stop: 5 },
+];
+
 test("on the long page the picture changes half-way through a flight", () => {
-  const at = (progress) => pictureAt({ long: true, progress });
+  const sections = [
+    { top: 0, height: 1, stop: 0 },
+    { top: 2.5, height: 1, stop: 1 },
+  ];
+  const at = (progress) =>
+    pictureAt({ long: true, progress, scrolled: progress * 2.5, sections });
   assert.deepEqual([0, 0.49, 0.51, 1].map(at), [0, 0, 1, 1]);
 });
 
 test("on the short page it changes at the middle of the window", () => {
-  const places = [
-    { top: 0, height: 1 },
-    { top: 1, height: 1 },
+  const sections = [
+    { top: 0, height: 1, stop: 0 },
+    { top: 1, height: 1, stop: 1 },
   ];
-  const at = (scrolled) => pictureAt({ long: false, scrolled, places });
+  const at = (scrolled) => pictureAt({ long: false, scrolled, sections });
   assert.deepEqual([0, 0.49, 0.5, 2].map(at), [0, 0, 1, 1]);
 });
 
 test("under a notice longer than half the window it is still the opening", () => {
-  const places = [
-    { top: 0.75, height: 1 },
-    { top: 1.75, height: 1 },
+  const sections = [
+    { top: 0.75, height: 1, stop: 0 },
+    { top: 1.75, height: 1, stop: 1 },
   ];
-  const at = (scrolled) => pictureAt({ long: false, scrolled, places });
+  const at = (scrolled) => pictureAt({ long: false, scrolled, sections });
   assert.deepEqual([0, 0.2, 0.3, 1.3].map(at), [0, 0, 0, 1]);
 });
 
+test("US-13/AC-4 a: on the short page the idea has the opening's picture", () => {
+  const at = (scrolled) =>
+    pictureAt({ long: false, scrolled, sections: shortEnd });
+  // IT, "where to start", the idea from its beginning to its end, contact.
+  assert.deepEqual(
+    [1, 2, 2.09, 2.11, 2.6, 3.09, 3.11, 3.6].map(at),
+    [4, 4, 4, 0, 0, 0, 5, 5],
+  );
+});
+
+test("US-13/AC-4 b: on the long page as long as the idea is the place", () => {
+  const at = ([scrolled, progress]) =>
+    pictureAt({ long: true, progress, scrolled, sections: longEnd });
+  assert.deepEqual(
+    [
+      [2, 4], // "where to start"
+      [2.15, 4], // in the climb, the idea still below the window
+      [2.25, 4], // the idea is coming up
+      [2.9, 4.4], // it is in the middle
+      [3.3, 4.8], // its last lines
+      [3.36, 4.9], // the middle is in the contact section
+      [3.85, 5],
+    ].map(at),
+    [4, 4, 0, 0, 0, 5, 5],
+  );
+});
+
 test("US-05/AC-8: unscrolled, only the first and the next are near", () => {
-  const places = [0, 1, 2, 3, 4, 5].map((top) => ({ top, height: 1 }));
-  assert.deepEqual(picturesNear(0, places), [0, 1]);
-  assert.deepEqual(picturesNear(2, places), [1, 2, 3]);
+  const sections = [0, 1, 2, 3, 4, 5].map((top) => ({
+    top,
+    height: 1,
+    stop: top,
+  }));
+  assert.deepEqual(picturesNear(0, sections), [0, 1]);
+  assert.deepEqual(picturesNear(2, sections), [1, 2, 3]);
   // With flights the next section is still far away.
-  const long = [0, 2.5, 4.5].map((top) => ({ top, height: 1 }));
+  const long = [0, 2.5, 4.5].map((top, stop) => ({ top, height: 1, stop }));
   assert.deepEqual(picturesNear(0, long), [0]);
+});
+
+test("near the idea the opening's picture is loaded, each one once", () => {
+  // Someone who has come to contact directly does not have it yet.
+  assert.deepEqual(picturesNear(3.85, longEnd), [0, 5]);
+  assert.deepEqual(picturesNear(2, longEnd.slice(1)), [4, 0, 5]);
 });
 
 test("there are 27 pictures, as in architecture.md", () => {

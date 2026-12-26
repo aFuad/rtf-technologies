@@ -85,6 +85,14 @@ vec3 inHaze(vec3 color, vec3 w) {
   return mix(color, belowHorizon(clearSky(d), d) * mix(.55, 1., smoothstep(60., 400., far)), amount);
 }`;
 
+/** The logo's gold with one soft diagonal light, for a point of the plan. */
+export const GILDING = `
+uniform float gild;
+vec3 logoGold(vec2 p) {
+  float a = (p.x * .62 + p.y * .78 - 84.) / 30.;
+  return ${COLOR.gold} * (.34 + .62 * exp(-a * a)) + ${COLOR.goldLight} * .10 * exp(-a * a * 7.);
+}`;
+
 /** Tone mapping, then a fixed fine grain against bands in dark areas. */
 export const FINISH = `
 #include <tonemapping_fragment>

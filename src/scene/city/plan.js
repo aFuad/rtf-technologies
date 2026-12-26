@@ -8,7 +8,8 @@
  * @property {number} from height at which it begins: 0, or the roof below it
  * @property {number} height height of its roof
  * @property {number} id 0 to 1, makes its windows and roof a little different
- * @property {number} style 0 to 2: size of the windows
+ * @property {number} style one of `STYLE`
+ * @property {boolean} [open] without a roof
  */
 import { bowlPoints } from "../../logo/mark.js";
 
@@ -19,6 +20,12 @@ export const BAR = { y: 65, halfHeight: 5, halfWidth: 22.5, bottom: 60 };
 
 /** Parts of the bowl. More would not show at the opening's distance. */
 export const BOWL_STEPS = 30;
+
+/**
+ * How walls look: 0 to 2 are plain ones with windows of different sizes, the
+ * others are described in `baku.js`. The last two stand on the hill.
+ */
+export const STYLE = { house: 3, wall: 4, dome: 5, hillside: 6, derrick: 7 };
 
 const BLOCKS = 17;
 const PITCH = 100 / BLOCKS;
@@ -31,7 +38,7 @@ const LEG_TOP = 30.3;
 const EDGE_AT_LEG = AVENUE.x + AVENUE.halfWidth - AVENUE.narrows * LEG_TOP;
 
 /** The mark cut into convex pieces. */
-const PIECES = [
+export const PIECES = [
   [[0, 0], [25, 0], [37, 60], [0, 60]], // prettier-ignore
   [[0, 60], [20, 60], [20, 70], [0, 70]], // prettier-ignore
   [[0, 70], [65, 70], [65, 100], [0, 100]], // prettier-ignore
@@ -45,7 +52,7 @@ const PIECES = [
  * height.
  */
 const LOW_PLOTS = [
-  [19, 50, 38, 61, 0.55],
+  [19, 49, 38, 61, 0.55],
   [56, 50, 66, 61, 0.6],
   [47.5, 43, 57, 62, 0.6],
   [54, -1, 82, 27, 0.55],
@@ -55,7 +62,15 @@ const LOW_PLOTS = [
   [21, 70, 66, 77.5, 0.45],
   [70, 48, 90, 64, 0.7],
   [63, 34, 80, 56, 1.5],
+  // Behind the front of the design board, and lower than its lower edge.
+  [35, 77.5, 55, 79.6, 0.17],
 ];
+
+/** Limestone houses: how far from the avenue, and how high at most. */
+const STONE_FRONTS = 6.5;
+const STONE_HEIGHTS = [3, 3.85];
+/** The share of them elsewhere. */
+const STONE_SHARE = 0.22;
 
 /** How a block is divided, with the share of blocks up to which it applies. */
 const DIVISIONS = [
@@ -79,7 +94,7 @@ export function randomFrom(seed) {
 }
 
 /** Positive if anticlockwise. */
-function areaOf(polygon) {
+export function areaOf(polygon) {
   return (
     polygon.reduce((sum, [x, y], index) => {
       const next = polygon[(index + 1) % polygon.length];
@@ -92,7 +107,7 @@ const anticlockwise = (polygon) =>
   areaOf(polygon) < 0 ? [...polygon].reverse() : polygon;
 
 /** @param {Point[]} polygon @returns {Point} */
-function centreOf(polygon) {
+export function centreOf(polygon) {
   const sum = (axis) => polygon.reduce((all, point) => all + point[axis], 0);
   return [sum(0) / polygon.length, sum(1) / polygon.length];
 }
@@ -122,6 +137,10 @@ function cutToBox(polygon, left, bottom, right, top) {
   ];
   return sides.reduce((rest, side) => cut(rest, ...side), polygon);
 }
+
+/** The part of a piece of the mark inside a box, anticlockwise. */
+export const cutToPlot = (piece, ...box) =>
+  anticlockwise(cutToBox(piece, ...box));
 
 /**
  * A convex polygon, smaller by `margin` on every side.
@@ -153,10 +172,22 @@ function lowPlotAt([x, y]) {
   )?.[4];
 }
 
+/** From the avenue's edge to a point beside its stem. */
+const fromAvenue = ([x, y]) =>
+  Math.abs(x - AVENUE.x) - (AVENUE.halfWidth - AVENUE.narrows * y);
+
+/** Right of the avenue, where `baku.js` builds. */
+export function inOldQuarter([x, y]) {
+  return x > 49 && x <= 78 && y < 47 && fromAvenue([x, y]) > 0;
+}
+
 /** Whether a point lies along the R's outer edge, which stays low and clear. */
 function alongTheEdge([x, y]) {
   return y > 93 || x < 4 || (x > 65 && Math.hypot(x - 65, y - 65) > 28);
 }
+
+/** Between IT and the bay, low so that the water shows behind them. */
+const beforeTheBay = ([x, y]) => x > 68 && y > 44;
 
 /** @returns {Building[]} */
 export function planCity() {
@@ -193,7 +224,7 @@ function planBlock(piece, column, row) {
       x + right * PITCH,
       y + top * PITCH,
     ];
-    const plot = anticlockwise(cutToBox(piece, ...box));
+    const plot = cutToPlot(piece, ...box);
     const outline = cutToBox(
       plot,
       box[0] + (left > 0 ? PASSAGE : STREET),
@@ -206,6 +237,7 @@ function planBlock(piece, column, row) {
     const share = (right - left) * (top - bottom);
     const large = share > 0.3;
     const centre = centreOf(outline);
+    if (inOldQuarter(centre)) continue;
     let height =
       (1.9 + tallness * 3.4) * (share > 0.6 ? 1.25 : large ? 1.05 : 0.85);
     if (chance > 0.9 && large) height *= 1.75;
@@ -214,10 +246,17 @@ function planBlock(piece, column, row) {
       height = Math.min(height, 1.6 + tallness);
     }
     if (alongTheEdge(centre)) height = Math.min(height, 1.5 + tallness * 0.5);
+    if (beforeTheBay(centre)) height = Math.min(height, 1.5 + tallness * 0.9);
     const low = lowPlotAt(centre);
     if (low) height = low * (0.7 + 0.6 * tallness);
 
-    const style = Math.floor(chance * 37) % 3;
+    let style = Math.floor(chance * 37) % 3;
+    const onTheAvenue =
+      centre[1] < BAR.bottom && fromAvenue(centre) < STONE_FRONTS;
+    if (!low && (onTheAvenue || id < STONE_SHARE)) {
+      style = STYLE.house;
+      height = Math.min(height, STONE_HEIGHTS[tallness > 0.5 ? 1 : 0]);
+    }
     buildings.push({ outline, from: 0, height, id, style });
     if (height > 5.2 && large) {
       const storey = inset(outline, 0.55);

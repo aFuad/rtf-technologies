@@ -16,7 +16,15 @@ export const LANGUAGES = [
 ];
 
 /** The services in the order of the visit. Each has its text under this name. */
-const SERVICES = ["web"];
+const SERVICES = ["web", "ai", "design", "it"];
+
+/**
+ * On the long page the idea in words stands inside the climb. Switched off, it
+ * stands before it, and the page grows by a whole window: ask first, because it
+ * is then longer than US-10/AC-10 allows (`architecture.md`, "Text in the
+ * climb").
+ */
+const IDEA_IN_CLIMB = true;
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
@@ -26,6 +34,9 @@ function plain(text) {
     .replace(/[&<>"]/g, (sign) => ESCAPES[sign])
     .replaceAll("\u2011", "-");
 }
+
+/** What the name stands for. English on every page; its spaces do not break. */
+const MEANING = "Road\u00a0To\u00a0Future";
 
 /**
  * Text on the page. The typeface has no non-breaking hyphen (U+2011), so the
@@ -39,7 +50,8 @@ function visible(text) {
         ? `<span class="nowrap">${plain(part)}</span>`
         : plain(part),
     )
-    .join("");
+    .join("")
+    .replaceAll(MEANING, `<span lang="en">${MEANING}</span>`);
 }
 
 /** The call action. Without a number it leads to the contact section (BR-04). */
@@ -64,9 +76,38 @@ function service(id, index, { title, text }) {
         </section>`;
 }
 
-/** The flight that leaves a position. Its length comes from `stops.js`. */
-function flight(position) {
-  return `<div class="flight flight-${position}"></div>`;
+/**
+ * The flight that leaves a position. Its length comes from `stops.js`.
+ * @param {number} position
+ * @param {string} [content] what scrolls by meanwhile
+ */
+function flight(position, content = "") {
+  return `<div class="flight flight-${position}">${content}</div>`;
+}
+
+/** US-12. It belongs to the last service's stop, so it has no position. */
+function begin({ title, lead, items, price }) {
+  return `<section class="section begin" id="begin" aria-labelledby="begin-title" data-section>
+        <div class="text">
+          <h2 class="title" id="begin-title" tabindex="-1" data-title>${visible(title)}</h2>
+          <p>${visible(lead)}</p>
+          <ol class="numbered" role="list">
+            ${items.map((item) => `<li>${visible(item)}</li>`).join("\n            ")}
+          </ol>
+          <p>${visible(price)}</p>
+        </div>
+      </section>`;
+}
+
+/** US-13. Without 3D the opening's picture stands behind it: city and logo. */
+function idea({ title, name, company }) {
+  return `<section class="section idea" id="idea" aria-labelledby="idea-title" data-section data-picture="0">
+        <div class="text">
+          <h2 class="title" id="idea-title" tabindex="-1" data-title>${visible(title)}</h2>
+          <p>${visible(name)}</p>
+          <p>${visible(company)}</p>
+        </div>
+      </section>`;
 }
 
 function contactRow({ label, placeholder }) {
@@ -143,9 +184,17 @@ export function renderPage({ lang, text, logo, outlines }) {
         ]).join("\n        ")}
       </section>
 
-      <section class="section contact" id="contact" aria-labelledby="contact-title" data-section>
+      ${begin(text.start)}
+      ${
+        IDEA_IN_CLIMB
+          ? flight(SERVICES.length, idea(text.idea))
+          : `${idea(text.idea)}\n      ${flight(SERVICES.length)}`
+      }
+
+      <section class="section contact" id="contact" aria-labelledby="contact-title" data-section data-position="${SERVICES.length + 1}">
         <div class="text">
           <h2 class="title" id="contact-title" tabindex="-1" data-title>${visible(contact.title)}</h2>
+          <p class="write" data-write hidden>${visible(contact.write)}</p>
           <dl>
           ${contact.rows.map(contactRow).join("\n          ")}
           </dl>

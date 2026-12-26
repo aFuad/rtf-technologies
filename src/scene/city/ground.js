@@ -4,6 +4,7 @@
  */
 import {
   CustomBlending,
+  DoubleSide,
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
@@ -11,28 +12,68 @@ import {
   ShaderMaterial,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { markOutline } from "../../logo/mark.js";
+import { BOWL, markOutline } from "../../logo/mark.js";
 import {
   AVERAGING,
   COLOR,
   FINISH,
   float,
   FROM_AVENUE,
+  GILDING,
   HAZE,
   NOISE,
   SKY,
+  vec,
   WORLD_VERTEX,
 } from "../shader-parts.js";
+import { lampStrips, LAMPS, WATER_LIGHTS } from "./baku.js";
 import { AVENUE, BAR, BOWL_STEPS } from "./plan.js";
 
 /** Below this height the wet road shows, in full below the second. */
 export const REFLECTION_BELOW = 26;
 const REFLECTION_FULL = 16;
 
+/** The warm glow round the golden logo: strength, and how far it reaches. */
+const GLOW = { strength: 0.013, reach: 26 };
+
+/**
+ * `glow(p)`: its strength at a point outside the mark. It needs the true
+ * distance: `fromR` jumps at the notch above the leg and would draw a line.
+ */
+function glowRoundMark() {
+  const outline = markOutline(1);
+  const [top, bowlStart, bowlEnd, foot, right] = outline;
+  const [left, corner] = outline.slice(-2);
+  const sides = [
+    [corner, top],
+    [top, bowlStart],
+    [bowlEnd, foot],
+    [foot, right],
+    [left, corner],
+  ];
+  const nearest = sides.map(
+    ([a, b]) => `away = min(away, toSide(p, ${vec(a)}, ${vec(b)}));`,
+  );
+  const middle = [BOWL.x, BOWL.y];
+  const end = [bowlEnd[0] - BOWL.x, bowlEnd[1] - BOWL.y];
+  return `
+float toSide(vec2 p, vec2 a, vec2 b) {
+  p -= a;
+  b -= a;
+  return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.));
+}
+float glow(vec2 p) {
+  vec2 q = p - ${vec(middle)}, end = ${vec(end)};
+  float away = q.x > 0. && end.x * q.y > end.y * q.x ? length(q) - ${float(BOWL.radius)} : 1e4;
+  ${nearest.join("\n  ")}
+  return ${float(GLOW.strength)} * exp(-away / ${float(GLOW.reach)});
+}`;
+}
+
 const FRAGMENT = `
 uniform float eyeHeight, wet;
 varying vec3 w;
-${NOISE}${AVERAGING}${FROM_AVENUE}${SKY}${HAZE}
+${NOISE}${AVERAGING}${FROM_AVENUE}${SKY}${HAZE}${GILDING}${glowRoundMark()}
 
 // How the point on the plan runs across the pixel, taken before any branch:
 // inside a branch the graphics chip may give any value.
@@ -58,6 +99,8 @@ float line(float x, float half_, float width) {
   width = max(width, 1e-4) * .75;
   return max(0., min(abs(x) + width, half_) - max(abs(x) - width, -half_)) / (width * 2.);
 }
+
+${WATER_LIGHTS}
 
 float halfWidth(float y) {
   return y < ${float(BAR.bottom)} ? ${float(AVENUE.halfWidth)} - ${float(AVENUE.narrows)} * y : 5.5;
@@ -115,7 +158,8 @@ void main() {
   float toT = fromT(p), toR = fromR(p), edgeWidth = widthOf(toT);
   float low = 1. - smoothstep(10., 60., eyeHeight);
   float seeThrough = 0.;
-  vec3 c = ${COLOR.ground} + ${COLOR.street} * .010 * exp(-max(toR, 0.) / 14.);
+  vec3 c = ${COLOR.ground} + ${COLOR.street} * .010 * exp(-max(toR, 0.) / 14.)
+    + waterLights(w, toR);
   float X = abs(p.x - ${float(AVENUE.x)}) / halfWidth(p.y);
 
   if (toT < 0. || (p.y <= 0. && X < 1.)) {
@@ -128,6 +172,11 @@ void main() {
     seeThrough = .26 * wet * low * smoothstep(-46., -16., p.y);
   } else if (toR < 0.) {
     c = ${COLOR.street} * (.20 + .26 * exp(-toT * .35)) * (.75 + .5 * softCloudOnPlan(p, vec2(.7)));
+  }
+  if (gild > 0.) {
+    float gold = clamp(.5 - max(toR, -toT) / widest(acrossX, acrossY), 0., 1.);
+    vec3 beside = ${COLOR.ground} + ${COLOR.street} * glow(p) * step(0., toR);
+    c = mix(c, mix(beside, logoGold(p), gold), gild);
   }
 
   gl_FragColor = vec4(inHaze(c, w), 1.);
@@ -191,28 +240,56 @@ export function createGround(uniforms) {
   return mesh;
 }
 
-/** One line of light round the island and along the T. */
+/**
+ * Half the width of the line of light. In the golden logo only its inner half is
+ * left, so that the outline is exactly the logo's.
+ */
+const SHORE = 0.13;
+/** The same in every corner, so no pixel at an edge takes a lamp for the line. */
+const NO_LAMP = -9;
+
+/** One line of light round the island and along the T, and the lamps on it. */
 export function createShoreline(uniforms) {
   const outline = markOutline(BOWL_STEPS);
   const pieces = outline.map(([x, y], index) => {
     const next = outline[(index + 1) % outline.length];
     const length = Math.hypot(next[0] - x, next[1] - y);
-    const piece = new PlaneGeometry(length + 0.2, 0.26);
-    piece.rotateX(-Math.PI / 2);
-    piece.rotateY(Math.atan2(next[1] - y, next[0] - x));
-    piece.translate((x + next[0]) / 2, 0.03, -(y + next[1]) / 2);
-    return piece;
+    const strip = (width, height, outwards) =>
+      new PlaneGeometry(width, height)
+        .translate(0, outwards, 0)
+        .rotateX(-Math.PI / 2)
+        .rotateY(Math.atan2(next[1] - y, next[0] - x))
+        .translate((x + next[0]) / 2, 0.03, -(y + next[1]) / 2);
+    const piece = strip(length + 0.2, 2 * SHORE, 0);
+    const within = strip(length, SHORE, -SHORE / 2);
+    piece.attributes.uv.array.fill(NO_LAMP);
+    return piece.setAttribute("inLogo", within.attributes.position);
   });
+  const lamps = lampStrips().map((lamp) =>
+    lamp.setAttribute("inLogo", lamp.attributes.position.clone()),
+  );
   const mesh = new Mesh(
-    mergeGeometries(pieces),
+    mergeGeometries([...pieces, ...lamps]),
     new ShaderMaterial({
       uniforms,
-      vertexShader: WORLD_VERTEX,
+      side: DoubleSide,
+      vertexShader: `
+attribute vec3 inLogo;
+uniform float gild;
+varying vec3 w;
+varying vec2 at;
+void main() {
+  w = mix(position, inLogo, gild);
+  at = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(w, 1.);
+}`,
       fragmentShader: `
 varying vec3 w;
-${SKY}${HAZE}
+varying vec2 at;
+${AVERAGING}${SKY}${HAZE}${GILDING}${LAMPS}
 void main() {
-  gl_FragColor = vec4(inHaze(${COLOR.goldLight} * 1.7, w), 1.);
+  vec3 c = at.y > ${float(NO_LAMP / 2)} ? lamp(at) : inHaze(${COLOR.goldLight} * mix(1.7, .62, gild), w);
+  gl_FragColor = vec4(c, 1.);
   ${FINISH}
 }`,
     }),

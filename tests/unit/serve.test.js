@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import {
+  chmod,
   copyFile,
   mkdir,
   mkdtemp,
   readdir,
+  readFile,
   readlink,
   rm,
   symlink,
@@ -227,13 +229,36 @@ test("the phone's address: Wi-Fi first, virtual networks last, nothing public", 
   assert.deepEqual(homeAddresses({}), []);
 });
 
-/** Starts the file as TELEFONDA-BAX.cmd does, on a computer with this network. */
-async function startPhoneTest(interfaces) {
+/** What the page needs for link previews: a title and a description. */
+const PAGE = `<!doctype html>
+<!-- Bu fayl avtomatik yaradılır. -->
+<title>RTF Technologies</title>
+<meta name="description" content="D">
+<body>page</body>`;
+
+const startPhoneTest = (interfaces) => startFile({ interfaces, phone: true });
+
+/**
+ * Starts the file as TELEFONDA-BAX.cmd (`phone`) or LOCALHOST.cmd does, on a
+ * computer with this network.
+ */
+async function startFile({
+  interfaces = {},
+  phone = false,
+  settings,
+  tools = ["share-tags.mjs", "../src/app/settings.js"],
+  readOnly = false,
+}) {
   const app = await mkdtemp(join(folder, "app ə "));
   await mkdir(join(app, "tools"));
   await mkdir(join(app, "site"));
-  await writeFile(join(app, "site/index.html"), "<body>page</body>");
-  for (const file of ["serve.mjs", "status-line.js"]) {
+  await mkdir(join(app, "src/app"), { recursive: true });
+  const page = join(app, "site/index.html");
+  await writeFile(page, PAGE);
+  if (settings !== undefined) {
+    await writeFile(join(app, "site/settings.js"), settings);
+  }
+  for (const file of ["serve.mjs", "status-line.js", ...tools]) {
     await copyFile(
       new URL(`../../tools/${file}`, import.meta.url),
       join(app, "tools", file),
@@ -252,17 +277,38 @@ async function startPhoneTest(interfaces) {
       return listen.call(this, 0, ...rest);
     };`,
   );
-  const child = spawn(process.execPath, [
-    "--import",
-    pathToFileURL(join(app, "network.mjs")).href,
-    join(app, "tools/serve.mjs"),
-    "--phone",
-  ]);
+  let user;
+  if (readOnly) {
+    await chmod(page, 0o444);
+    // An administrator may write everywhere, so the server runs as nobody.
+    if (process.getuid?.() === 0) {
+      user = 65534;
+      await chmod(folder, 0o755);
+      await chmod(app, 0o755);
+    }
+  }
+  const child = spawn(
+    process.execPath,
+    [
+      "--import",
+      pathToFileURL(join(app, "network.mjs")).href,
+      join(app, "tools/serve.mjs"),
+      ...(phone ? ["--phone"] : []),
+    ],
+    { uid: user, gid: user },
+  );
+  let errors = "";
+  child.stderr.on("data", (data) => (errors += data));
   const message = await new Promise((done, failed) => {
     child.stdout.once("data", (data) => done(String(data)));
-    child.stderr.once("data", (data) => failed(new Error(String(data))));
+    child.once("exit", () => failed(new Error(errors)));
   });
-  return { message, stop: () => child.kill() };
+  return {
+    message,
+    errors: () => errors,
+    readPage: () => readFile(page, "utf8"),
+    stop: () => child.kill(),
+  };
 }
 
 test("a phone test in a home network shows its address and is open to it", async () => {
@@ -292,3 +338,53 @@ test("without a home network the status line is there for this computer only", a
     stop();
   }
 });
+
+// BR-20. "Tags" is what the page has after the start.
+const FILLED = `window.RTF_SETTINGS = { sayt_unvani: "https://example.com" };`;
+const URL_TAG = '<meta property="og:url" content="https://example.com/">';
+for (const phone of [false, true]) {
+  const name = phone ? "TELEFONDA-BAX" : "LOCALHOST";
+  for (const [state, options, { tags = false, warns = false }] of [
+    ["without settings.js", {}, {}],
+    [
+      "with a damaged settings.js",
+      { settings: 'window.RTF_SETTINGS = { sayt_unvani: "https://exa' },
+      {},
+    ],
+    [
+      "with an address, but no share picture",
+      { settings: FILLED },
+      { tags: true },
+    ],
+    [
+      "with an address and locked pages",
+      { settings: FILLED, readOnly: true },
+      { warns: true },
+    ],
+    ["with locked pages and nothing to write", { readOnly: true }, {}],
+    [
+      "without the file that writes the address",
+      { settings: FILLED, tools: [] },
+      { warns: true },
+    ],
+  ]) {
+    test(`${name} starts ${state}`, async (t) => {
+      if (options.readOnly && process.platform === "win32") {
+        return t.skip("Windows has other rights");
+      }
+      const server = await startFile({ phone, ...options });
+      try {
+        const url = server.message.match(/http:\/\/localhost:\d+\//)[0];
+        const sent = await (await fetch(url)).text();
+        assert.match(sent, /page<\/body>/);
+        assert.equal(sent.includes(URL_TAG), tags);
+        assert.equal((await server.readPage()).includes(URL_TAG), tags);
+        assert.doesNotMatch(sent, /og:image/);
+        if (warns) assert.match(server.errors(), /Sayt ünvanı .* yazılmadı/);
+        else assert.equal(server.errors(), "");
+      } finally {
+        server.stop();
+      }
+    });
+  }
+}

@@ -7,21 +7,20 @@ Tələsirsinizsə: SAYTI-AC.html faylına iki dəfə klikləyin.
 1. BAŞLAMAZDAN ƏVVƏL
 --------------------
 
-Bu, hazır sayt deyil. Bu, birinci hissədir: loqonuzdan yaranan 3D şəhər,
-şəhərə eniş və birinci xidmət. Bilmək istəyirik ki, hərəkət sizin
-kompüterinizdə və telefonunuzda axıcıdırmı.
-
-Hələ yoxdur, sonra olacaq:
-- ingilis və rus dilləri;
-- digər üç xidmət. Şəhərdəki dörd yerdən üçü hələ qurulmayıb, ona görə
-  eniş gördüyünüz şəkillərdən daha boş görünür;
-- 3D işləməyəndə göstəriləcək şəkillər və kompüterdəki izahlar;
-- telefon, e-poçt və digər əlaqə məlumatları.
+Bu, hələ hazır sayt deyil. Artıq var:
+- loqonuzdan yaranan 3D şəhər və dörd xidmətin hamısı;
+- üç dil: Azərbaycan, ingilis və rus;
+- telefon, e-poçt və digər əlaqə məlumatlarının yeri. Onları özünüz
+  yazırsınız (8-ci hissə);
+- 3D işləməyəndə onun yerinə göstərilən şəkillər;
+- keçidi WhatsApp-da göndərəndə çıxan mətn və şəkil. Bunun üçün saytın
+  internet ünvanı yazılmalıdır (9-cu hissə);
+- nəsə işləməyəndə kompüterdə, saytın yuxarısında izah.
 
 Bunlar xəta deyil, belə nəzərdə tutulub:
-- əlaqə hissəsində "Nömrə əlavə olunacaq" kimi sətirlər;
-- əlaqə hissəsinin sadə görünüşü, qızılı loqosuz;
-- PARAMETRLERI-DEYIS.cmd faylının hələ işləməməsi.
+- məlumat yazılmayıbsa, "Nömrə əlavə olunacaq" kimi sətirlər;
+- ingilis və rus səhifələrində mətnin yoxlanıldığı barədə qeyd.
+  Onu necə götürmək 8-ci hissədədir.
 
 
 2. KOMPÜTERDƏ AÇMAQ
@@ -39,10 +38,21 @@ Qovluğu istədiyiniz yerə köçürə bilərsiniz, amma həmişə bütöv.
 Başınız gicəllənsə, "Hərəkəti dayandır" düyməsini basın.
 
 
-3. ŞƏHƏR ƏVƏZİNƏ YALNIZ LOQONUN XƏTTİ GÖRÜNÜRSƏ
------------------------------------------------
+3. ŞƏHƏR GÖRÜNMÜRSƏ VƏ YA YOX OLUBSA
+------------------------------------
 
-Sınaq xarab deyil. Bu kompüterdə 3D başlamayıb. Belə edin:
+Sayt xarab deyil. Bu kompüterdə 3D ya başlamayıb, ya da bir neçə
+saniyə işləyib dayanıb. Saytın yuxarısında izah görünür. "Ətraflı"
+düyməsini basın, orada səbəb yazılır:
+
+- "animasiya effektləri söndürülüb": aşağıda Addım 1.
+- "3D qrafikanı işə sala bilmədi": Addım 2.
+- "faylı yüklənmədi": qovluğu ZIP-dən yenidən, bütöv çıxarın.
+- "yavaş işlədi": digər proqramları bağlayın, noutbuku elektrikə
+  qoşun, səhifəni yeniləyin (F5). Sonra Addım 2.
+
+İzahı yalnız siz görürsünüz, müştərilər görmür. "Hərəkəti dayandır"
+düyməsini özünüz basmısınızsa, izah olmur: düyməni yenidən basın.
 
 Addım 1. Windows animasiyalarını yandırın.
    (Başgicəllənməyə görə söndürmüsünüzsə, dəyişməyin.)
@@ -59,21 +69,14 @@ Addım 2. Brauzerdə qrafik sürətləndirməni yandırın.
    versiyada "graphics" əvəzinə "hardware" yazıla bilər.
    Brauzeri bağlayıb yenidən açın.
 
-Addım 3. Yenə alınmasa, səbəbi öyrənin.
-   Node.js quraşdırın (4-cü hissə), TELEFONDA-BAX.cmd faylını açın və
-   qara pəncərədəki ünvanı bu kompüterin öz brauzerində yazın.
-   Bunu yalnız öz Wi-Fi şəbəkənizdə edin, kafedə yox. Kompüter heç bir
-   şəbəkəyə qoşulmayıbsa da olar: sayt onda yalnız onun özündə açılır.
-   Səhifənin yuxarısındakı yoxlama sətrində səbəb yazılır.
-   Onun şəklini bizə göndərin.
-   Orada "hərəkət telefonda azaldılıb" yazılıbsa, kompüterdə bu,
-   Windows animasiyaları deməkdir: Addım 1-ə qayıdın.
+Addım 3. Yenə alınmasa, izahın şəklini çəkib bizə göndərin.
 
 
 4. NODE.JS QURAŞDIRMAQ (BİR DƏFƏ)
 ---------------------------------
 
-Bu, yalnız TELEFONDA-BAX.cmd və LOCALHOST.cmd üçün lazımdır.
+Bu, TELEFONDA-BAX.cmd və LOCALHOST.cmd üçün lazımdır. Saytı internetə
+yükləməzdən əvvəl də lazım olacaq (9-cu hissə).
 Node.js pulsuz proqramdır.
 
 1. Brauzerdə https://nodejs.org ünvanını açın.
@@ -136,11 +139,9 @@ Telefonda səhifənin yuxarısında kiçik yoxlama sətri görünür:
 - "3D yoxdur": 3D işləyib, sonra dayanıb. Səbəb altında yazılıb.
 - "3D başlamadı": 3D bu telefonda işə düşməyib. Səbəb altında yazılıb.
 Bu sətri yalnız sınaqda görürsünüz, müştərilər onu heç vaxt görməyəcək.
-Rəqəmlər indiki kiçik şəhər üçündür. Şəhər tam hazır olanda hərəkəti
-yenidən ölçəcəyik.
 
-Başınız gicəllənsə, "Əlaqə" düyməsinin yanındakı kiçik düyməni basın.
-Üstündə iki şaquli xətt var (||). Hərəkət dayanır.
+Başınız gicəllənsə, "Əlaqə" və ya "Zəng et" düyməsinin yanındakı
+kiçik düyməni basın. Üstündə iki şaquli xətt var (||). Hərəkət dayanır.
 
 Kompüterdə brauzer pəncərəsini daraltmaq telefonu əvəz etmir: yerləşmə
 görünür, amma hərəkətin telefonda axıcı olub-olmadığı bilinmir.
@@ -177,14 +178,66 @@ Node.js lazımdır (4-cü hissə). Brauzer özü açılır. Sayt eynidir, onu
 yalnız bu kompüterdən görmək olur. Bitirəndə qara pəncərəni bağlayın.
 
 
-8. FAYLLAR
-----------
+8. ƏLAQƏ MƏLUMATLARINI YAZMAQ
+-----------------------------
+
+1. PARAMETRLERI-DEYIS.cmd faylına iki dəfə klikləyin. Notepad açılır.
+   site qovluğundakı settings.js faylının özünə iki dəfə klikləməyin:
+   Windows onu proqram kimi işə salır və xəta göstərir.
+2. Məlumatı dırnaqların arasına yazın. Hər yerin izahı üstündədir.
+3. Yadda saxlayın (Ctrl + S) və saytı yeniləyin (F5).
+4. Heç nə dəyişmədisə, yəqin // ilə başlayan sətirə yazmısınız.
+   O sətirlər yalnız izahdır. Məlumatı altındakı dırnaqlara yazın.
+5. Saytın yuxarısına baxın. Nəyisə səhv yazmısınızsa, orada izah var.
+
+Yazdığınız məlumatı saytda hamı görəcək və o, Git tarixçəsində
+həmişəlik qalacaq. Şəxsi yox, şirkətin məlumatını yazın.
+Bu fayla heç kimin göndərdiyi kodu əlavə etməyin.
+
+Telefon yazılandan sonra boş qalan əlaqə yerləri saytdan yox olur.
+Bu, xəta deyil: müştəri artıq zəng edə bilir, "əlavə olunacaq" yazısı
+isə yarımçıq görünərdi. Yeri doldursanız, yenidən görünür.
+
+İngilis və ya rus mətnini dili yaxşı bilən adam yoxlayandan sonra
+həmin sətirdə false yerinə true yazın. Səhifədəki qeyd yox olur.
+
+
+9. SAYTI İNTERNETƏ YÜKLƏMƏZDƏN ƏVVƏL
+------------------------------------
+
+Sıra ilə edin:
+
+1. Əlaqə məlumatlarını yazın (8-ci hissə).
+2. Eyni faylda "sayt_unvani" yerinə saytın internet ünvanını yazın və
+   yadda saxlayın.
+3. LOCALHOST.cmd faylını bir dəfə açın. O, ünvanı üç səhifəyə yazır.
+   Bunsuz keçidi WhatsApp-da göndərəndə önizləmə (mətn və şəkil)
+   çıxmaya bilər.
+   Ünvanı sonra dəyişsəniz, bunu təkrar edin.
+4. Bu kompüterdə üç dilin hər birinə baxın. Saytın yuxarısında izah
+   varsa, əvvəlcə onu düzəldin. İnternetdə bu izahlar görünmür.
+5. Yalnız site qovluğunun içindəkiləri yükləyin.
+6. Saytı elan etməzdən əvvəl telefonda açın, zəng düyməsini basın və
+   nömrənin sizə zəng etdiyini bir dəfə yoxlayın.
+
+"Yeni açılmış" sözü. Saytda belə cümlə var: "RTF Technologies yeni
+açılmış texnologiya şirkətidir." Sayt açılandan ən geci 12 ay sonra bu
+söz üç dildən də çıxarılmalıdır. İngiliscə "newly opened", rusca
+"недавно открывшаяся". Heç nə bunu özü silmir. Tarixi təqviminizə
+yazın və vaxtı çatanda bizə xəbər verin.
+
+
+10. FAYLLAR
+-----------
 
 SAYTI-AC.html            saytı açır, heç nə quraşdırmaq lazım deyil
 TELEFONDA-BAX.cmd        saytı eyni Wi-Fi-dakı telefon üçün açır
 LOCALHOST.cmd            saytı localhost ünvanında açır
-PARAMETRLERI-DEYIS.cmd   hələ hazır deyil
+PARAMETRLERI-DEYIS.cmd   əlaqə məlumatlarını yazmaq üçün açır
 OXU-MENI.txt             bu təlimat
-site                     saytın özü, içində heç nəyi dəyişməyin
+site                     saytın özü. İçində yalnız settings.js
+                         dəyişir, o da 8-ci hissədəki kimi
+logo                     loqonuzun faylları. Hansı nə vaxt lazımdır:
+                         logo qovluğundakı OXU.txt
 
 Qalan fayllar və qovluqlar bizim iş fayllarımızdır.

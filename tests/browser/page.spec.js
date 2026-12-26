@@ -87,7 +87,7 @@ for (const [name, size] of [
   }) => {
     const visit = await open({ size });
     const names = [];
-    for (let press = 0; press < 4; press++) {
+    for (let press = 0; press < 7; press++) {
       await visit.page.keyboard.press("Tab");
       await visit.pass(50);
       names.push(
@@ -105,6 +105,9 @@ for (const [name, size] of [
     }
     expect(names).toEqual([
       "Məzmuna keç",
+      "Azərbaycan",
+      "English",
+      "Русский",
       "Əlaqə",
       "Xidmətlər",
       "Hərəkəti dayandır",
@@ -116,8 +119,10 @@ test("V-2: the bar's fade does not cover the action's focus ring", async ({
   open,
 }) => {
   const visit = await open({ size: PHONE });
-  await visit.page.keyboard.press("Tab");
-  await visit.page.keyboard.press("Tab");
+  // The skip link, three languages, then the action.
+  for (let press = 0; press < 5; press++) {
+    await visit.page.keyboard.press("Tab");
+  }
   const action = visit.page.locator(".bar .action");
   await expect(action).toBeFocused();
   // The ring is drawn 3 to 6 px above the action, where the fade begins.
@@ -137,15 +142,22 @@ for (const [name, size] of [
   ["computer", DESKTOP],
   ["phone", PHONE],
 ]) {
-  test(`US-04/AC-9: the logo with the name stays all the way, on a ${name}`, async ({
+  test(`US-04/AC-9: the logo with the name is there while the R can be seen, on a ${name}`, async ({
     open,
   }) => {
     const visit = await open({ size });
+    await visit.arrive();
     const { length } = await visit.place();
     const logo = visit.page.locator(".header svg");
+    const checked = [];
     for (let windows = 0; windows <= length; windows += 0.5) {
       await visit.scrollTo(windows);
-      await visit.pass(50);
+      await visit.pass(1000);
+      await visit.finishTransitions();
+      const { position } = await visit.state();
+      // On phones the row leaves among the buildings (motion.md, section 8).
+      if (size === PHONE && position > 0.55 && position < 4.35) continue;
+      checked.push(position);
       await expect(logo).toBeVisible();
       await expect(logo).toBeInViewport({ ratio: 1 });
       const free = await logo.evaluate((element) => {
@@ -158,6 +170,8 @@ for (const [name, size] of [
       });
       expect(free, "nothing lies over it").toBe(true);
     }
+    expect(checked[0]).toBe(0);
+    expect(checked.at(-1)).toBe(5);
   });
 }
 
@@ -175,7 +189,7 @@ test("the contact section has all six entries", async ({ open }) => {
     ["Telefon", "Nömrə əlavə olunacaq"],
     ["WhatsApp", "Nömrə əlavə olunacaq"],
     ["E-poçt", "E-poçt əlavə olunacaq"],
-    ["Sosial şəbəkələr", "Keçidlər əlavə olunacaq"],
+    ["Sosial media", "Keçidlər əlavə olunacaq"],
     ["Ünvan", "Ünvan əlavə olunacaq"],
     ["İş saatları", "İş saatları əlavə olunacaq"],
   ]);
@@ -193,12 +207,46 @@ for (const width of [320, 1280]) {
       line-height: 1.5 !important;
     }
     p { margin-bottom: 2em !important }`);
-    const { wide, cut } = await visit.page.evaluate(() => {
+    const { wide, cut, over, hidden } = await visit.page.evaluate(() => {
       const texts = document.querySelectorAll(
-        "h1, h3, h2.title, p, dt, dd, .more-line, .action",
+        "h1, h3, h2.title, p, li, dt, dd, .more-line, .action",
       );
       return {
         wide: document.documentElement.scrollWidth,
+        // Up and down: no text runs into another one of its section.
+        over: [...document.querySelectorAll("main .text")].flatMap((text) => {
+          const boxes = [
+            ...text.querySelectorAll("h1, h2, h3, p, li, dt, dd, .more-line"),
+          ]
+            .map((element) => {
+              const label = document.createRange();
+              label.selectNodeContents(element);
+              return [element.textContent, label.getBoundingClientRect()];
+            })
+            .filter(([, { width }]) => width);
+          return boxes
+            .filter(([, a], index) =>
+              boxes
+                .slice(index + 1)
+                .some(
+                  ([, b]) =>
+                    a.top < b.bottom - 1 &&
+                    b.top < a.bottom - 1 &&
+                    a.left < b.right &&
+                    b.left < a.right,
+                ),
+            )
+            .map(([name]) => name);
+        }),
+        hidden: [...document.querySelectorAll("main *")]
+          .filter(
+            (element) =>
+              getComputedStyle(element).overflowY !== "visible" &&
+              element.scrollHeight > element.clientHeight + 1 &&
+              // Labels only for screen readers are one pixel large.
+              element.clientWidth > 2,
+          )
+          .map(({ className }) => className),
         cut: [...texts].flatMap((element) => {
           const label = document.createRange();
           label.selectNodeContents(element);
@@ -210,6 +258,8 @@ for (const width of [320, 1280]) {
       };
     });
     expect(cut).toEqual([]);
+    expect(over).toEqual([]);
+    expect(hidden).toEqual([]);
     expect(wide).toBe(width);
   });
 }
@@ -263,3 +313,29 @@ test("a whole visit stores nothing", async ({ open }) => {
   expect(stored).toEqual({ cookies: "", local: 0, session: 0, databases: 0 });
   expect(await visit.page.context().cookies()).toEqual([]);
 });
+
+for (const path of ["#idea", "en.html#idea", "ru.html#idea"]) {
+  test(`I-87: a late typeface does not move the idea away, ${path}`, async ({
+    open,
+  }) => {
+    const size = { width: 1920, height: 1080 };
+    const top = async (before) => {
+      const visit = await open({ path, size, reducedMotion: true, before });
+      await visit.pass(500);
+      return visit.page.evaluate(
+        () => document.querySelector("#idea").getBoundingClientRect().top,
+      );
+    };
+    let late = 0;
+    const moved = await top((page) =>
+      page.route("**/*.woff2", async (route) => {
+        // Only when the browser has gone to the section.
+        await page.waitForFunction(() => scrollY > 0);
+        late++;
+        await route.continue();
+      }),
+    );
+    expect(late).toBeGreaterThan(0);
+    expect(Math.abs(moved - (await top()))).toBeLessThan(3);
+  });
+}

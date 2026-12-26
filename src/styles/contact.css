@@ -1,18 +1,5 @@
-/* The trial ends here: the city's path stops at the web place, so this section
-   covers it. Its upper edge is soft and rests behind the header. Task F1 gives
-   it the gold logo and the real details. */
-.contact {
-  z-index: var(--layer-page);
-  background: linear-gradient(
-    rgb(7 7 8 / 0),
-    var(--color-ground)
-      calc(var(--page-top) + var(--header-height) + var(--header-fade))
-  );
-}
-/* It is its own ground. A second one would shade the end of the web text. */
-.contact .text::before {
-  content: none;
-}
+/* ---- Contact section. It has no ground of its own, only that of its text. */
+
 html[data-kind="desktop"] .contact {
   --text-width: min(40vw, 480px);
 }
@@ -21,6 +8,50 @@ html[data-kind="desktop"] .contact {
     --text-width: 46vw;
   }
 }
+/* At rest the ground would shade the gold logo. `view.js` writes the camera's
+   position; without it the ground stays. */
+.contact .text {
+  --camera-position: 0;
+}
+html:is([data-kind="desktop"], [data-kind="low"]) .contact .text::before {
+  opacity: calc((4.9 - var(--camera-position)) / 0.1);
+}
+/* Phones: the logo stands free first. A longer list makes the section grow
+   downwards. */
+html:not([data-kind="desktop"], [data-kind="low"]) .contact {
+  padding-top: 62svh;
+}
+html:is([data-kind="short"], [data-kind="very-low"]) .contact {
+  padding-top: 57svh;
+}
+
+/* ---- The number, alone above the list */
+
+.contact-number {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: var(--target-min);
+  margin-top: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-size-number);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-heading);
+  line-height: 1.1;
+  text-decoration: underline var(--border-current);
+  text-underline-offset: 7px;
+  white-space: nowrap;
+  user-select: text; /* with the mouse, starting on the link itself */
+}
+.contact [data-write]:not([hidden]) {
+  margin-top: var(--space-2);
+}
+html:not([data-kind="desktop"]) .contact-number {
+  margin-top: var(--space-1);
+}
+
+/* ---- The list */
+
 .contact dl {
   display: grid;
   grid-template-columns: var(--label-width) minmax(0, 1fr);
@@ -43,4 +74,74 @@ html:not([data-kind="desktop"], [data-kind="low"]) .contact dl {
 }
 .contact dd {
   overflow-wrap: anywhere;
+}
+.contact dt[data-links] {
+  padding-block: 10px;
+}
+.contact dd[data-links] {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  padding-block: 0;
+}
+.contact-link {
+  min-width: 0;
+  min-height: var(--target-min);
+  padding-block: 10px;
+  color: var(--color-text);
+  text-decoration: underline var(--border-control);
+  text-underline-offset: 6px;
+}
+.contact-link:active {
+  text-decoration-thickness: var(--border-current);
+}
+@media (hover: hover) {
+  .contact-link:hover {
+    text-decoration-thickness: var(--border-current);
+  }
+}
+
+/* ---- The call action with a number: verb and number, in one line or in two */
+
+.call-number {
+  white-space: nowrap;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .call {
+  display: grid;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .call-gap {
+  display: none;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .call-number {
+  font-size: var(--text-size-small);
+}
+html:is([data-kind="phone"], [data-kind="short"], :not([data-kind]))
+  .bar
+  .action[data-call] {
+  min-height: 62px;
+}
+@media (max-width: 899.98px) {
+  html:is([data-kind="desktop"], [data-kind="low"]) .call {
+    display: grid;
+  }
+  html:is([data-kind="desktop"], [data-kind="low"]) .call-gap {
+    display: none;
+  }
+  html:is([data-kind="desktop"], [data-kind="low"]) .call-number {
+    font-size: var(--text-size-small);
+  }
+  html:is([data-kind="desktop"], [data-kind="low"]) .action[data-call] {
+    min-height: 52px;
+    padding-block: 5px;
+  }
+  html:is([data-kind="desktop"], [data-kind="low"]) .header .action[data-call] {
+    min-height: var(--target-min);
+    padding: 0 var(--space-3);
+    font-size: var(--text-size-small);
+  }
+}
+@media (max-width: 639.98px) {
+  html[data-kind="low"] .header .action[data-call] {
+    padding-inline: 8px;
+  }
 }

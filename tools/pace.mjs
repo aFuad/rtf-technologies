@@ -15,8 +15,8 @@
 import { cameraAt, FLIGHT_LENGTHS } from "../src/stops.js";
 
 /** Steps in the table, and finer steps in between for the calculation. */
-const STEPS = 100;
-const FINER = 4;
+const STEPS = 50;
+const FINER = 8;
 const SLIDE_DEGREES = 40;
 /** Points of the picture in each direction, and how far their ground may lie. */
 const GRID = 11;
@@ -94,7 +94,7 @@ function tableFor(cameraSet, width) {
       if (step % FINER === 0) done.push(sum);
     }
     totals.push(+sum.toFixed(2));
-    shares.push(done.map((value) => +(value / sum).toFixed(5)));
+    shares.push(done.map((value) => +(value / sum).toFixed(4)));
   });
   return { totals, shares };
 }

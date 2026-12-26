@@ -11,6 +11,7 @@ export const PALETTE = {
   windowWarm: [1, 0.52, 0.18],
   windowPale: [1, 0.74, 0.4],
   street: [1, 0.55, 0.2],
+  stone: [1, 0.6, 0.27],
   road: [0.0075, 0.0068, 0.0068],
   lane: [1, 0.74, 0.4],
   headlight: [1, 0.86, 0.62],

@@ -17,11 +17,39 @@
     "title": "Xidmətlər",
     "web": {
       "title": "Sayt və mobil tətbiq",
-      "text": "Müştərisi internetdə olan hər biznes üçün. Şirkət saytı, onlayn mağaza və ya mobil tətbiq hazırlayırıq. Onlar telefonda da, kompüterdə də rahat işləyir, nə təklif etdiyinizi və sizinlə necə əlaqə saxlamağı göstərir."
+      "text": "Müştəriləri internetdə olan bizneslər üçün. Məsələn, restoran menyusunu, klinika qəbul saatlarını, mağaza mallarını göstərir. Şirkət saytı, onlayn mağaza və mobil tətbiq hazırlayırıq. Elə bu səhifəyə baxın: üç dildədir, kuki saxlamır, şəhəri isə loqomuzdan qurulub."
+    },
+    "ai": {
+      "title": "Süni intellekt",
+      "text": "Eyni işi hər gün əl ilə təkrarlayan komandalar üçün. Cavab hazırlayan, sənəd oxuyan və məlumat sıralayan süni intellekt proqramları qururuq. Məsələn, müştəri yazır: “Sifarişim haradadır?” Proqram cavabı hazırlayır, əməkdaşınız oxuyub göndərir. Son qərarı həmişə əməkdaşlarınız verir."
+    },
+    "design": {
+      "title": "Dizayn və brendinq",
+      "text": "Yeni açılan və ya görünüşünü yeniləyən şirkətlər üçün. Loqonu, rəngləri, şrifti və onlardan istifadə qaydalarını hazırlayırıq. Lövhədən də, vizit kartından da, saytdan da eyni şirkət olduğunuz görünür."
+    },
+    "it": {
+      "title": "İT dəstək və şəbəkə",
+      "text": "Öz İT mütəxəssisi olmayan ofislər üçün. Kompüter açılmır, printer çap etmir, şəbəkə işləmir? Kompüterləri, interneti və ofis şəbəkəsini qururuq, nəsə işləməyəndə kömək edirik."
     }
+  },
+  "start": {
+    "title": "Söhbətə nədən başlamalı?",
+    "lead": "Texniki sözləri bilmək lazım deyil. Üç şeyi deyin:",
+    "items": [
+      "Nə işlə məşğulsunuz?",
+      "Nə çatmır, nə işləmir və ya nə çox vaxt aparır?",
+      "Nə vaxta lazımdır?"
+    ],
+    "price": "Qiymət işin həcmindən asılıdır. Məsələn, saytda səhifələrin və dillərin sayı, bir də onlayn ödəniş onu dəyişir. Məbləği bizdən soruşun."
+  },
+  "idea": {
+    "title": "Bu şəhər bizim loqomuzdur",
+    "name": "Adımızdakı RTF “Road To Future”, yəni “gələcəyə yol” deməkdir. R hərfinin içindəki T həmin yoldur.",
+    "company": "RTF Technologies yeni açılmış texnologiya şirkətidir. Sayt, süni intellekt, dizayn və İT dəstək: hamısı bir yerdədir."
   },
   "contact": {
     "title": "Bizimlə əlaqə",
+    "write": "Zəng etmək rahat deyilsə, yazın.",
     "rows": [
       {
         "label": "Telefon",
@@ -36,7 +64,7 @@
         "placeholder": "E-poçt əlavə olunacaq"
       },
       {
-        "label": "Sosial şəbəkələr",
+        "label": "Sosial media",
         "placeholder": "Keçidlər əlavə olunacaq"
       },
       {

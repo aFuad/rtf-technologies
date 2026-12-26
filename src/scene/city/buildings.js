@@ -11,11 +11,13 @@ import {
   FINISH,
   float,
   FROM_AVENUE,
+  GILDING,
   HAZE,
   NOISE,
   SKY,
 } from "../shader-parts.js";
-import { ID_STEPS, inset } from "./plan.js";
+import { STONE_WALLS } from "./baku.js";
+import { ID_STEPS, inset, STYLE } from "./plan.js";
 
 /** Width of the bright roof edge. */
 const RIM = 0.11;
@@ -28,13 +30,14 @@ const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
  * Walls and roofs. `facade` is, on walls: way along the walls, id, height of
  * the roof, style; on roofs: 0 at the edge and 1 inside the rim, then the same.
  * @param {import("./plan.js").Building[]} buildings
+ * @param {import("./baku.js").Corner[]} shapes finished triangles besides them
  */
-export function buildingGeometry(buildings) {
+export function buildingGeometry(buildings, shapes) {
   const position = [];
   const normal = [];
   const facade = [];
 
-  for (const { outline, from, height, id, style } of buildings) {
+  for (const { outline, from, height, id, style, open } of buildings) {
     const add = ([x, y], up, direction, along) => {
       position.push(x, up, -y);
       normal.push(...direction);
@@ -61,7 +64,7 @@ export function buildingGeometry(buildings) {
       add(b, height, out, end);
       add(a, height, out, along);
       along = end;
-      if (inner.length < 3) return;
+      if (open || inner.length < 3) return;
       roof(a, 0);
       roof(b, 0);
       roof(innerCorner(b), 1);
@@ -69,12 +72,19 @@ export function buildingGeometry(buildings) {
       roof(innerCorner(b), 1);
       roof(innerCorner(a), 1);
     });
+    if (open) continue;
     const middle = inner.length < 3 ? outline : inner;
     for (let index = 1; index < middle.length - 1; index++) {
       roof(middle[0], 1);
       roof(middle[index], 1);
       roof(middle[index + 1], 1);
     }
+  }
+
+  for (const { at, normal: direction, facade: values } of shapes) {
+    position.push(at[0], at[2], -at[1]);
+    normal.push(...direction);
+    facade.push(...values);
   }
 
   const geometry = new BufferGeometry();
@@ -88,24 +98,24 @@ export function buildingGeometry(buildings) {
 
 const VERTEX = `
 attribute vec4 facade;
-uniform float rise;
+uniform float rise, hill;
 varying vec3 w;
 varying vec3 n;
 varying vec4 f;
 void main() {
   f = facade;
   n = normal;
-  vec4 p = modelMatrix * vec4(position.x, position.y * rise, position.z, 1.);
+  vec4 p = modelMatrix * vec4(position.x, position.y * (facade.w > 5.5 ? hill : rise), position.z, 1.);
   w = p.xyz;
   gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 
 const FRAGMENT = `
-uniform float rise, eyeHeight;
+uniform float rise, hill, eyeHeight;
 varying vec3 w;
 varying vec3 n;
 varying vec4 f;
-${NOISE}${AVERAGING}${FROM_AVENUE}${SKY}${HAZE}
+${NOISE}${AVERAGING}${FROM_AVENUE}${SKY}${HAZE}${GILDING}${STONE_WALLS}
 
 vec3 roof(float id, float light) {
   float width = widthOf(f.x) + 1e-4;
@@ -115,8 +125,8 @@ vec3 roof(float id, float light) {
     + ${COLOR.street} * .16 * light;
 }
 
-vec3 wall(float id, float glow) {
-  float up = abs(w.y) / max(rise, .02), style = f.w;
+vec3 wall(float up, float id, float glow) {
+  float style = f.w;
   vec2 cell = style < .5 ? vec2(.30, .44) : style < 1.5 ? vec2(.24, .40) : vec2(.62, .44);
   vec2 pane = style < 1.5 ? vec2(.30, .27) : vec2(.42, .20);
   vec2 at = vec2(f.x, up) / cell;
@@ -143,20 +153,26 @@ void main() {
   // From above, the light of the avenue falls on the city beside it.
   float above = smoothstep(20., 110., eyeHeight);
   float beside = max(fromAvenue(vec2(w.x, -w.z)), 0.);
-  vec3 c = n.y > .5
-    ? roof(id, above * exp(-beside * .17))
-    : wall(id, above * (.24 + .9 * exp(-beside * .24)));
-  gl_FragColor = vec4(inHaze(c, w), 1.);
+  float up = abs(w.y) / max(f.w > 5.5 ? hill : rise, .02), share = 1.;
+  vec3 c;
+  if (n.y > .5) c = roof(id, above * exp(-beside * .17));
+  else if (f.w > 2.5) c = stone(up, id, share);
+  else c = wall(up, id, above * (.24 + .9 * exp(-beside * .24)));
+  // A flat dome is a roof too: from above its dark walls would be two dots.
+  bool top = n.y > .5 || abs(f.w - ${float(STYLE.dome)}) < .5;
+  c = mix(c, top ? logoGold(vec2(w.x, -w.z)) : ${COLOR.gold} * .25, gild);
+  gl_FragColor = vec4(mix(c, inHaze(c, w), share), 1.);
   ${FINISH}
 }`;
 
 /**
  * @param {import("./plan.js").Building[]} buildings
+ * @param {import("./baku.js").Corner[]} shapes
  * @param {Record<string, { value: any }>} uniforms
  */
-export function createBuildings(buildings, uniforms) {
+export function createBuildings(buildings, shapes, uniforms) {
   const mesh = new Mesh(
-    buildingGeometry(buildings),
+    buildingGeometry(buildings, shapes),
     new ShaderMaterial({
       uniforms,
       vertexShader: VERTEX,

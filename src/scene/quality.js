@@ -6,7 +6,7 @@
 export const LEVELS = {
   high: { pixelRatio: 2, wetRoad: true, traffic: 1 },
   medium: { pixelRatio: 1.5, wetRoad: true, traffic: 1 },
-  low: { pixelRatio: 1.25, wetRoad: false, traffic: 0.5 },
+  low: { pixelRatio: 1, wetRoad: false, traffic: 0.5 },
 };
 
 /** @param {string} level */
@@ -49,9 +49,12 @@ function createWindow(length) {
   };
 }
 
+/** One frame as a verdict counts it. */
+const counted = (ms) => Math.min(ms, LONGEST_FRAME);
+
 /**
- * Frames for a verdict. One pause proves nothing, so the longest frame is left
- * out, unless it is a repeated pause.
+ * The newest frames for a verdict. One pause proves nothing, so the longest
+ * frame is left out, unless it is a repeated pause.
  */
 function createSample() {
   const frames = [];
@@ -70,7 +73,7 @@ function createSample() {
   }
   return {
     add(ms, repeated) {
-      frames.push({ ms: Math.min(ms, LONGEST_FRAME), repeated });
+      frames.push({ ms: counted(ms), repeated });
     },
     /** Older frames are never needed again. */
     keep(length) {
@@ -80,6 +83,30 @@ function createSample() {
     rateOver(length) {
       const { count, time, leftOut } = newest(Infinity);
       return time >= length ? ((count - leftOut) * 1000) / time : undefined;
+    },
+  };
+}
+
+/**
+ * The same for a whole flight. It may rest in the middle for hours, so only sums
+ * are kept.
+ */
+function createFlightSample() {
+  let count = 0;
+  let sum = 0;
+  let longest = 0;
+  return {
+    add(ms, repeated) {
+      count++;
+      sum += counted(ms);
+      if (!repeated) longest = Math.max(longest, counted(ms));
+    },
+    /** Frames a second, or undefined if the flight was too short. */
+    get rate() {
+      const time = sum - longest;
+      return time >= SHORTEST_FLIGHT
+        ? ((count - (longest ? 1 : 0)) * 1000) / time
+        : undefined;
     },
   };
 }
@@ -131,12 +158,12 @@ export function createSpeedWatch(level) {
 
   /**
    * Returns the flight that this frame has ended, if it counts.
-   * @param {(sample: ReturnType<typeof createSample>) => void} judge adds the
+   * @param {(sample: { add: (ms: number, repeated: boolean) => void }) => void} judge adds the
    *   frame to what is judged
    */
   function followFlight(ms, position, fades, judge) {
     if (position % 1 !== 0 && stop !== undefined && !flight) {
-      flight = { frames: 0, time: 0, fades, sample: createSample() };
+      flight = { frames: 0, time: 0, fades, sample: createFlightSample() };
     }
     if (flight) {
       flight.frames++;
@@ -153,7 +180,7 @@ export function createSpeedWatch(level) {
     flight = undefined;
     stop = position;
     if (!ended || from === position) return undefined;
-    const judged = ended.sample.rateOver(SHORTEST_FLIGHT);
+    const judged = ended.sample.rate;
     return judged && { judged, rate: (ended.frames * 1000) / ended.time };
   }
 

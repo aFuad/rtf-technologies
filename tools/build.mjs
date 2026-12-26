@@ -23,6 +23,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import * as esbuild from "esbuild";
+import { allPictures, pictureFile, STOP_NAMES } from "../src/app/still.js";
 import { markOutline } from "../src/logo/mark.js";
 import { LANGUAGES, renderPage } from "../src/page.js";
 import {
@@ -42,8 +43,32 @@ const SETTINGS = "settings.js";
 /** The start of a page that this script has written (`page.js`). */
 const GENERATED = /^<!doctype html>\s*<!-- Bu fayl avtomatik yaradılır\./;
 
-/** Limits in KB (NFR-02): text files after gzip, the font as it is. */
+/** Written by `still.mjs`. Without this folder the site has no still pictures. */
+const STILLS = join(SRC, "images/still");
+
+/** For link previews. The name is also in `share-tags.mjs`. */
+const SHARE_PICTURE = "share-picture.jpg";
+
+/**
+ * Work of others that the site contains. Their licences ask that the whole
+ * text goes with every copy.
+ */
+const LICENCES = [
+  {
+    work: "three.js, in scene.js",
+    file: join(ROOT, "node_modules/three/LICENSE"),
+  },
+  {
+    work: "Geologica, in fonts/geologica.woff2",
+    file: join(SRC, "fonts/OFL.txt"),
+  },
+];
+
+/** Limits in KB (NFR-02): text files after gzip, all others as they are. */
 const FIRST_SCREEN_LIMIT = 100;
+const OPENING_PICTURE_LIMIT = 60;
+const PICTURE_LIMIT = 90;
+const PICTURES_LIMIT = 400;
 const SCENE_LIMIT = 180;
 const TOTAL_LIMIT = 1000;
 
@@ -251,15 +276,41 @@ async function checkSizes(out) {
   const assets = (await readdir(join(out, "assets"), { recursive: true }))
     .map((file) => join("assets", file))
     .filter((file) => /\.\w+$/.test(file));
-  const shared = assets.filter((file) => !file.endsWith("scene.js"));
+  // Visitors load neither the licences nor the share picture.
+  const code = assets.filter((file) => /\.(css|js|svg|ico|woff2)$/.test(file));
+  const shared = code.filter((file) => !file.endsWith("scene.js"));
   const rows = [["Scene", await kb("assets/scene.js"), SCENE_LIMIT]];
+
+  let pictures = 0;
+  if (existsSync(join(out, "assets/still"))) {
+    for (const { file, position } of allPictures()) {
+      const limit = position === 0 ? OPENING_PICTURE_LIMIT : PICTURE_LIMIT;
+      rows.push([file, await kb(`assets/still/${file}`), limit]);
+    }
+    // One visitor loads the pictures of one camera set.
+    const sums = await Promise.all(
+      CAMERA_SET_NAMES.map((set) =>
+        kb(
+          ...STOP_NAMES.map(
+            (_, position) => `assets/still/${pictureFile(position, set)}`,
+          ),
+        ),
+      ),
+    );
+    pictures = Math.max(...sums);
+    rows.push(["Pictures of one visit", pictures, PICTURES_LIMIT]);
+  }
   for (const { file: page } of LANGUAGES) {
     rows.push([
       `First screen, ${page}`,
       await kb(page, ...shared),
       FIRST_SCREEN_LIMIT,
     ]);
-    rows.push([`Everything, ${page}`, await kb(page, ...assets), TOTAL_LIMIT]);
+    rows.push([
+      `Everything, ${page}`,
+      (await kb(page, ...code)) + pictures,
+      TOTAL_LIMIT,
+    ]);
   }
   for (const [name, size, limit] of rows) {
     console.log(`${name}: ${size.toFixed(1)} KB of ${limit}`);
@@ -286,8 +337,37 @@ async function addSettings(out) {
   }
 }
 
-/** @param {string} out the folder that gets the site */
-export async function buildSite(out) {
+/** Copies the pictures there are. Of the still pictures it takes all or fails. */
+async function addPictures(assets) {
+  if (existsSync(STILLS)) {
+    await mkdir(join(assets, "still"));
+    await Promise.all(
+      allPictures().map(({ file }) =>
+        copyFile(join(STILLS, file), join(assets, "still", file)),
+      ),
+    );
+  }
+  const share = join(SRC, "images", SHARE_PICTURE);
+  if (existsSync(share)) await copyFile(share, join(assets, SHARE_PICTURE));
+}
+
+async function addLicences(assets) {
+  const texts = await Promise.all(
+    LICENCES.map(async ({ work, file }) => {
+      const text = (await readFile(file, "utf8")).trim();
+      if (!text) throw new Error(`Empty licence: ${file}`);
+      return `${work}\n${"=".repeat(work.length)}\n\n${text}\n`;
+    }),
+  );
+  await writeFile(join(assets, "licences.txt"), texts.join("\n\n"));
+}
+
+/**
+ * @param {string} out the folder that gets the site
+ * @param {{ pictures?: boolean }} [options] `pictures`: false leaves out the
+ *   still pictures and the share picture
+ */
+export async function buildSite(out, { pictures = true } = {}) {
   const assets = join(out, "assets");
   const texts = await readTexts();
   const logo = await readFile(join(SRC, "images/rtf-logo-white.svg"), "utf8");
@@ -313,6 +393,8 @@ export async function buildSite(out) {
     ...["rtf-icon.svg", "favicon.ico"].map((file) =>
       copyFile(join(SRC, "images", file), join(assets, file)),
     ),
+    pictures && addPictures(assets),
+    addLicences(assets),
   ]);
   await checkSizes(out);
 }

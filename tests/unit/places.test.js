@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { Mesh, PlaneGeometry, TubeGeometry, Vector3, LineCurve3 } from "three";
+import {
+  LineCurve3,
+  Matrix4,
+  Mesh,
+  PlaneGeometry,
+  TubeGeometry,
+  Vector3,
+} from "three";
 import { PALETTE } from "../../src/scene/palette.js";
 import { ai } from "../../src/scene/places/ai.js";
 import { AREAS, ATLAS_SIZE } from "../../src/scene/places/atlas.js";
@@ -170,6 +177,79 @@ test("a small body has far fewer triangles", () => {
   const full = countTriangles(kit.body(size, GOLD, SPOT));
   const small = countTriangles(kit.body({ ...size, small: true }, GOLD, SPOT));
   assert.ok(small < full * 0.6, `${small} of ${full}`);
+});
+
+/** The place's extras after `update()`, with the places at full height. */
+function extrasOf(place) {
+  const { extras, update } = place.build({ ...kit, texture: null });
+  return {
+    extras,
+    at: (position, time) => update({ position, time, rise: 1 }),
+  };
+}
+
+test("AI: the stars have no notches where their points meet", () => {
+  const stars = [];
+  ai.build({
+    ...kit,
+    texture: null,
+    light(geometry, ...rest) {
+      if (geometry.type === "ShapeGeometry") stars.push(geometry);
+      return kit.light(geometry, ...rest);
+    },
+  });
+  assert.equal(stars.length, 2);
+  for (const { parameters } of stars) {
+    const points = parameters.shapes.getPoints(16);
+    const tip = Math.max(...points.map((point) => point.length()));
+    for (let i = 1; i < points.length - 1; i++) {
+      // Everywhere but at the points the outline bends inwards.
+      if (points[i].length() > tip * 0.999) continue;
+      const before = points[i].clone().sub(points[i - 1]);
+      const after = points[i + 1].clone().sub(points[i]);
+      assert.ok(before.cross(after) > 0, `bends outwards at ${i}`);
+    }
+  }
+});
+
+test("AI: one paper flies for 1.8 s, then one glows for 2.2 s, faintly", () => {
+  const { extras, at } = extrasOf(ai);
+  const [loose, shine] = extras;
+  let brightest = 0;
+  for (let step = 0; step < 400; step++) {
+    const time = step / 100;
+    at(2, time);
+    assert.equal(loose.visible, time < 1.8, `flies at ${time}`);
+    assert.equal(shine.visible, time >= 1.8, `glows at ${time}`);
+    if (shine.visible) brightest = Math.max(brightest, shine.material.opacity);
+  }
+  // This is what brightens the paper by 30% on the screen.
+  assert.ok(Math.abs(brightest - 0.13) < 1e-3, `${brightest}`);
+  for (const time of [1, 3]) {
+    for (const position of [1.89, 2.11]) {
+      at(position, time);
+      assert.ok(!loose.visible && !shine.visible, `${position}`);
+    }
+  }
+});
+
+test("IT: a point of light takes about eight seconds for its link", () => {
+  const { extras, at } = extrasOf(it);
+  const [points] = extras;
+  const matrix = new Matrix4();
+  const placeOf = (index, time) => {
+    at(4, time);
+    points.getMatrixAt(index, matrix);
+    return new Vector3().setFromMatrixPosition(matrix);
+  };
+  for (let index = 0; index < points.count; index++) {
+    const start = placeOf(index, 0);
+    let back;
+    for (let time = 0.5; time < 20 && !back; time += 0.01) {
+      if (placeOf(index, time).distanceTo(start) < 0.05) back = time;
+    }
+    assert.ok(Math.abs(back - 1 / 0.12) < 0.05, `${index}: ${back} s`);
+  }
 });
 
 /** A document that only remembers what was drawn, and lends out one font. */

@@ -1,0 +1,39 @@
+﻿RTF TECHNOLOGIES: LOQO FAYLLARI
+
+HANSI FAYLI NƏ VAXT İSTİFADƏ EDİM?
+
+Sənəd, müqavilə, qiymət təklifi (ağ fon)
+  rtf-logo-navy.png
+
+Qara və ya tünd fon
+  rtf-logo-white.png
+
+Bir rəngli çap, möhür, faks
+  rtf-logo-black.png
+
+Vizit kartı, lövhə, avtomobil, geyim, böyük çap
+  rtf-logo-navy.svg, rtf-logo-black.svg və ya rtf-logo-white.svg
+  SVG faylı istənilən ölçüdə aydın qalır. Çapxanaya bunu göndərin.
+
+Instagram, WhatsApp, Facebook profil şəkli
+  rtf-icon-512.png
+
+Saytın və ya proqramın kiçik nişanı
+  favicon.ico, rtf-icon.svg, rtf-icon-16.png ... rtf-icon-180.png
+
+Yalnız nişan, adsız
+  rtf-mark-navy, rtf-mark-black, rtf-mark-white (PNG və SVG)
+
+
+VACİB
+
+- Nişanda R və T görünür, F görünmür. Ona görə nişanı tək qoyanda
+  yaxınlığında "RTF Technologies" adı yazılsın.
+- Loqonu uzatmayın, əyməyin, rəngini və hissələrini dəyişməyin.
+- Ətrafında boş yer saxlayın: nişanın hündürlüyünün beşdə biri qədər.
+- PNG fayllarının fonu şəffafdır (rtf-icon istisna olmaqla).
+- "rtf-logo-white" ağ fonda görünmür, bu normaldır.
+- comparison-with-original.png yalnız yoxlama şəklidir: sizin loqo ilə
+  bu faylların eyni olduğunu göstərir.
+
+Rəng: tünd göy #0B1B33

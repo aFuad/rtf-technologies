@@ -58,7 +58,7 @@ test("a lower quality is less work, not only another name", async ({
   const { high, medium, low } = measured;
   expect(high.ratio).toBeCloseTo(2, 2);
   expect(medium.ratio).toBeCloseTo(1.5, 2);
-  expect(low.ratio).toBeCloseTo(1.25, 2);
+  expect(low.ratio).toBeCloseTo(1, 2);
   // Half the traffic, and no mirror image on the road.
   expect(medium.copies).toBeGreaterThan(0);
   expect(medium.copies).toBe(high.copies);

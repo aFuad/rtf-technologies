@@ -89,7 +89,7 @@
   /* Layers */
   --layer-picture: 0; /* still picture; the mark's outline lies in the same place */
   --layer-scene: 1; /* canvas */
-  --layer-page: 2; /* text */
+  --layer-page: 2; /* text; its ground lies on --layer-scene */
   --layer-fixed: 3; /* header, action bar, stop control */
   --layer-skip: 4; /* skip link, Founder notice */
 
@@ -97,12 +97,16 @@
   --ground-line: rgb(7 7 8 / 0.93); /* behind single lines: opening on phones */
   --ground-text: radial-gradient(
     closest-side,
-    rgb(7 7 8 / 0.96) 52%,
-    rgb(7 7 8 / 0.72) 70%,
-    rgb(7 7 8 / 0.25) 87%,
+    rgb(7 7 8 / 0.86) 55%,
+    rgb(7 7 8 / 0.796) 62.5%,
+    rgb(7 7 8 / 0.637) 70%,
+    rgb(7 7 8 / 0.43) 77.5%,
+    rgb(7 7 8 / 0.223) 85%,
+    rgb(7 7 8 / 0.064) 92.5%,
     rgb(7 7 8 / 0)
   );
-  --ground-text-reach: -190px -210px -230px -260px; /* inset around the text block */
+  /* inset around the text block; the 60% only count from about 317px of text height */
+  --ground-text-reach: min(-190px, -60%) -210px min(-230px, -60%) -260px;
   --ground-line-edge: 26px; /* soft edge behind single lines: opening on phones */
   --header-fade: 24px;
   --page-top: 0px; /* height of the phone test's status line; set only by it */
@@ -168,7 +172,7 @@ html[data-kind="low"][data-note] {
     --text-size-body: 1rem;
     --page-margin: 16px;
     --text-width: 46vw;
-    --label-width: 5.5rem;
+    --label-width: 6.25rem;
     --language-gap: var(--space-4);
     --action-gap: var(--space-6);
     --logo-gap: 35px;
@@ -180,6 +184,16 @@ html[data-kind="low"][data-note] {
     --logo-gap: 11px;
   }
 }
+/* One row even with a number in wide digits and a visible scrollbar. The
+   action's part of this is in `contact.css`. */
+@media (max-width: 639.98px) {
+  html[data-kind="low"] {
+    --logo-height: 34px;
+  }
+  html[data-kind="low"] .header-logo {
+    margin-top: 5px; /* in the middle beside the 44 px controls */
+  }
+}
 html:not([data-kind="desktop"], [data-kind="low"]) {
   --text-size-heading: 1.6875rem;
   --text-size-number: 1.75rem;
@@ -187,17 +201,28 @@ html:not([data-kind="desktop"], [data-kind="low"]) {
   --text-size-note: 0.875rem;
   --page-margin: 16px;
   --text-width: 100%;
-  --label-width: 5.5rem;
+  --label-width: 6.25rem;
   --action-width: 100%;
   --text-bottom: 104px;
   --logo-height: 38px;
   --ground-text: linear-gradient(
     rgb(7 7 8 / 0),
-    rgb(7 7 8 / 0.93) 84px,
-    rgb(7 7 8 / 0.97) calc(100% - 84px),
+    rgb(7 7 8 / 0.062) 25px,
+    rgb(7 7 8 / 0.218) 50px,
+    rgb(7 7 8 / 0.42) 75px,
+    rgb(7 7 8 / 0.622) 100px,
+    rgb(7 7 8 / 0.778) 125px,
+    rgb(7 7 8 / 0.84) 150px,
+    rgb(7 7 8 / 0.84) calc(100% - 150px),
+    rgb(7 7 8 / 0.778) calc(100% - 125px),
+    rgb(7 7 8 / 0.622) calc(100% - 100px),
+    rgb(7 7 8 / 0.42) calc(100% - 75px),
+    rgb(7 7 8 / 0.218) calc(100% - 50px),
+    rgb(7 7 8 / 0.062) calc(100% - 25px),
     rgb(7 7 8 / 0)
   );
-  --ground-text-reach: -84px 0;
+  /* full for 20px below the last line, then 150px of fade */
+  --ground-text-reach: -150px 0 -170px;
   --header-fade: 16px;
   --focus-safe-top: 112px;
   --focus-safe-bottom: calc(100px + env(safe-area-inset-bottom));
@@ -213,15 +238,16 @@ html[data-note]:not([data-kind="desktop"], [data-kind="low"]) {
 html[data-note]:lang(en):not([data-kind="desktop"], [data-kind="low"]) {
   --header-height: 145px;
 }
-/* The languages alone stay above the services. */
-html:not([data-kind="desktop"], [data-kind="low"]) .services {
+/* The languages alone stay above the services and "where to start". */
+html:not([data-kind="desktop"], [data-kind="low"]) :is(.services, .begin) {
   --header-height: 44px;
 }
-html[data-note]:not([data-kind="desktop"], [data-kind="low"]) .services {
+html[data-note]:not([data-kind="desktop"], [data-kind="low"])
+  :is(.services, .begin) {
   --header-height: 68px;
 }
 html[data-note]:lang(en):not([data-kind="desktop"], [data-kind="low"])
-  .services {
+  :is(.services, .begin) {
   --header-height: 89px;
 }
 /* Here the logo row is above them. */
@@ -239,11 +265,21 @@ html:not([data-kind="desktop"], [data-kind="low"], [data-kind="very-low"])
 html:is([data-kind="short"], [data-kind="very-low"]) {
   --ground-text: linear-gradient(
     rgb(7 7 8 / 0),
-    rgb(7 7 8 / 0.93) 24px,
-    rgb(7 7 8 / 0.97) calc(100% - 84px),
+    rgb(7 7 8 / 0.062) 9px,
+    rgb(7 7 8 / 0.218) 19px,
+    rgb(7 7 8 / 0.42) 28px,
+    rgb(7 7 8 / 0.622) 37px,
+    rgb(7 7 8 / 0.778) 47px,
+    rgb(7 7 8 / 0.84) 56px,
+    rgb(7 7 8 / 0.84) calc(100% - 150px),
+    rgb(7 7 8 / 0.778) calc(100% - 125px),
+    rgb(7 7 8 / 0.622) calc(100% - 100px),
+    rgb(7 7 8 / 0.42) calc(100% - 75px),
+    rgb(7 7 8 / 0.218) calc(100% - 50px),
+    rgb(7 7 8 / 0.062) calc(100% - 25px),
     rgb(7 7 8 / 0)
   );
-  --ground-text-reach: -24px 0 -84px;
+  --ground-text-reach: -56px 0 -170px;
 }
 html[data-kind="very-low"] {
   --text-size-heading: 1.25rem;
@@ -302,9 +338,15 @@ h1,
 h2,
 h3,
 p,
+ol,
 dl,
 dd {
   margin: 0;
+}
+/* Cuts the last text's ground at the end of the page, which it would make
+   longer. Not on the single sections: there an edge would show. */
+main {
+  overflow: clip;
 }
 .nowrap {
   white-space: nowrap;
@@ -336,6 +378,10 @@ dd {
   position: relative;
   width: var(--text-width);
   margin-inline: var(--page-margin);
+
+  /* If the typeface arrives late, the browser would hold on to a line in here,
+     and an address like `#idea` would end up too low. */
+  overflow-anchor: none;
 }
 .text > * {
   position: relative;
@@ -371,6 +417,31 @@ html:not([data-kind="desktop"], [data-kind="low"]) .text > * {
 /* Titles take the focus after a jump, but they are no controls. */
 .title:focus {
   outline: none;
+}
+
+/* `role="list"` in the page, because Safari takes a list without the browser's
+   own numbers for none. */
+.numbered {
+  padding: 0;
+  list-style: none;
+  counter-reset: point;
+}
+.numbered li {
+  position: relative;
+  padding-left: 28px;
+  counter-increment: point;
+}
+.numbered li::before {
+  content: counter(point) ".";
+  position: absolute;
+  left: 0;
+  font-weight: var(--font-weight-strong);
+}
+.numbered li + li {
+  margin-top: var(--space-2);
+}
+html:not([data-kind="desktop"]) .numbered li + li {
+  margin-top: var(--space-1);
 }
 
 /* ---- Header */

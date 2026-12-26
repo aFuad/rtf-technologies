@@ -290,8 +290,9 @@ test.describe("the 3D is not tried at all", () => {
       await visit.pass(12_000);
       await expectStill(visit, reason);
       await expect(visit.page.locator(".outline")).toBeVisible();
-      // The short page: opening, web and contact, without flights.
-      expect((await visit.place()).length).toBeLessThan(3.5);
+      // The short page: every section, without flights.
+      expect((await visit.data()).length).toBeUndefined();
+      expect((await visit.place()).length).toBeLessThan(8);
       expect(visit.requests.filter((url) => /scene\.js/.test(url))).toEqual([]);
     });
   }

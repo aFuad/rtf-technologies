@@ -19,7 +19,8 @@ import { framedAs } from "../src/stops.js";
 import { buildSite } from "./build.mjs";
 import { startServer } from "./serve.mjs";
 
-const QUALITY = 45;
+/** AVIF quality. The network's many fine lines go over the size limit at 45. */
+const qualityOf = (position) => (STOP_NAMES[position] === "it" ? 42 : 45);
 
 /**
  * The window in which the canvas shows exactly the picture. For nearly square
@@ -39,7 +40,7 @@ export function viewOf({ set, shape }) {
 }
 
 /** Runs in the page: a fresh scene in a canvas of the picture's size. */
-async function draw({ width, height, view, position }) {
+async function drawIn({ width, height, view, position, enlarge }) {
   document.body.replaceChildren();
   const canvas = document.createElement("canvas");
   canvas.style.cssText = `position:absolute;inset:0 auto auto 0;width:${width}px;height:${height}px`;
@@ -57,11 +58,58 @@ async function draw({ width, height, view, position }) {
     });
   });
   scene.pause();
-  scene.inspect.draw({ position, time: 0, level: "high" });
+  scene.inspect.draw({ position, time: 0, level: "high", enlarge });
   // Before the browser empties the canvas again.
   const picture = canvas.toDataURL("image/png");
   scene.dispose();
   return picture;
+}
+
+/**
+ * Builds the present code and opens it in a browser. `draw` returns a PNG of
+ * the city at rest, `width` x `height`, or `enlarge` times that.
+ */
+export async function openScene() {
+  const site = await mkdtemp(join(tmpdir(), "rtf-still-"));
+  let server;
+  let browser;
+  const close = async () => {
+    await browser?.close();
+    await server?.close();
+    await rm(site, { recursive: true, force: true });
+  };
+  try {
+    // Without the old pictures: they may be incomplete or too large.
+    await buildSite(site, { pictures: false });
+    server = await startServer({ root: site, port: 0 });
+    browser = await chromium.launch({
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
+      args: ["--enable-unsafe-swiftshader"],
+    });
+    const page = await browser.newPage();
+    // The page itself stays still and out of the way; the atlas needs its font.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(server.url);
+    await page.addScriptTag({ url: "assets/scene.js" });
+    await page.evaluate(() => document.fonts.ready);
+    return {
+      close,
+      async draw({ width, height, view, position, enlarge = 1 }) {
+        await page.setViewportSize({ width, height });
+        const drawn = await page.evaluate(drawIn, {
+          width,
+          height,
+          view,
+          position,
+          enlarge,
+        });
+        return Buffer.from(drawn.split(",")[1], "base64");
+      },
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }
 
 /** @param {string[]} args */
@@ -88,43 +136,23 @@ export function readArguments(args) {
 
 async function main(args) {
   const { out, pictures } = readArguments(args);
-  const site = await mkdtemp(join(tmpdir(), "rtf-still-"));
-  let server;
-  let browser;
+  const scene = await openScene();
   try {
-    await buildSite(site);
-    server = await startServer({ root: site, port: 0 });
-    browser = await chromium.launch({
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
-      args: ["--enable-unsafe-swiftshader"],
-    });
-    const page = await browser.newPage();
-    // The page itself stays still and out of the way; the atlas needs its font.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(server.url);
-    await page.addScriptTag({ url: "assets/scene.js" });
-    await page.evaluate(() => document.fonts.ready);
     await mkdir(out, { recursive: true });
     for (const picture of pictures) {
       const { width, height } = SHAPES[picture.shape];
-      await page.setViewportSize({ width, height });
-      const drawn = await page.evaluate(draw, {
-        width,
-        height,
-        view: viewOf(picture),
-        position: picture.position,
-      });
-      const file = await sharp(Buffer.from(drawn.split(",")[1], "base64"))
+      const { position } = picture;
+      const view = viewOf(picture);
+      const drawn = await scene.draw({ width, height, view, position });
+      const file = await sharp(drawn)
         .removeAlpha()
-        .avif({ quality: QUALITY })
+        .avif({ quality: qualityOf(position) })
         .toBuffer();
       await writeFile(join(out, picture.file), file);
       console.log(`${picture.file}: ${(file.length / 1000).toFixed(1)} KB`);
     }
   } finally {
-    await browser?.close();
-    await server?.close();
-    await rm(site, { recursive: true, force: true });
+    await scene.close();
   }
 }
 

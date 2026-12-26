@@ -27,9 +27,52 @@ const KEY_GUARD = 500;
 const RESUME_AFTER = 200;
 /** From here on the opening's text follows the camera no more. */
 const LAST_FOLLOWED_POSITION = 0.15;
+/** Up to here the contact's text does not follow it yet. */
+const FIRST_FOLLOWED_POSITION = 4.8;
 /** Between these the logo row on phones is away (`base.css`, `ux-spec.md`). */
 const LOGO_LEAVES = 0.6;
 const LOGO_RETURNS = 4.3;
+
+/**
+ * Where the sections stand, measured from the window's upper edge, in window
+ * heights. One without a position of its own belongs to the stop before it,
+ * unless it scrolls by inside a flight.
+ * @param {boolean} long the long page, with flights
+ * @param {number} height of the window
+ * @returns {(import("./still.js").Section & { id: string, isStop: boolean })[]}
+ */
+export function measureSections(long, height) {
+  let stop = 0;
+  return [...document.querySelectorAll("[data-section]")].map((section) => {
+    const { position, picture } = section.dataset;
+    const box = section.getBoundingClientRect();
+    if (position) stop = Number(position);
+    return {
+      id: section.id,
+      top: box.top / height,
+      height: box.height / height,
+      inFlight: long && section.closest(".flight") !== null,
+      isStop: Boolean(position),
+      stop,
+      ...(picture && { picture: Number(picture) }),
+    };
+  });
+}
+
+/**
+ * The camera's stops: each lasts until the end of the sections that belong to
+ * it.
+ * @param {ReturnType<typeof measureSections>} sections
+ * @returns {import("../stops.js").Place[]}
+ */
+export function stopsOf(sections) {
+  const stops = [];
+  for (const { top, height, inFlight, isStop } of sections) {
+    if (isStop) stops.push({ top, height });
+    else if (!inFlight) stops.at(-1).height = top + height - stops.at(-1).top;
+  }
+  return stops;
+}
 
 export function startView() {
   const root = document.documentElement;
@@ -38,10 +81,9 @@ export function startView() {
   const header = document.querySelector(".header");
   const stop = document.querySelector(".stop");
   const openingText = document.querySelector("#opening .text");
+  const contactText = document.querySelector("#contact .text");
   const openingAction = document.querySelector("#opening .action");
   const headerAction = document.querySelector(".header .action");
-  const sections = [...document.querySelectorAll("[data-section]")];
-  const stops = sections.filter((section) => section.dataset.position);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const long = root.dataset.length === "long";
   const forced =
@@ -66,10 +108,10 @@ export function startView() {
   function measure() {
     notice.fit(isTall(windowState.kind));
     const height = smallWindowHeight();
-    const placeOf = (section) => {
-      const box = section.getBoundingClientRect();
-      return { top: (box.top + scrollY) / height, height: box.height / height };
-    };
+    const sections = measureSections(long, height).map((section) => ({
+      ...section,
+      top: section.top + scrollY / height,
+    }));
     const lengthOf = (name) =>
       parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
     const pageTop = lengthOf("--page-top");
@@ -81,8 +123,8 @@ export function startView() {
       height,
       pageTop,
       noticeHeight: notice.height,
-      sections: sections.map(placeOf),
-      stops: stops.map(placeOf),
+      sections,
+      stops: stopsOf(sections),
       // Scrolled so far, the header's fade reaches the label of the opening's
       // own action.
       actionCovered:
@@ -127,6 +169,9 @@ export function startView() {
     // Only the three states that make a difference there.
     const logo = position <= LOGO_LEAVES ? 0 : position < LOGO_RETURNS ? 1 : 5;
     setPosition(header, logo);
+    // 4 also while the opening's picture stands behind the idea in words: the
+    // contact's text may come up over the bright R and needs its ground.
+    setPosition(contactText, position < FIRST_FOLLOWED_POSITION ? 4 : position);
   }
 
   function update() {
@@ -139,12 +184,12 @@ export function startView() {
     openingAction.toggleAttribute("data-covered", inHeader);
 
     const { progress, windows: scrolled } = getScroll();
-    const places = measured.stops;
+    const { sections } = measured;
     const covered = scene.hasAttribute("data-shown");
     stills.show(
-      pictureAt({ long, progress, scrolled, places }),
+      pictureAt({ long, progress, scrolled, sections }),
       !covered ? "seen" : stopped ? "covered" : "hidden",
-      picturesNear(scrolled, places),
+      picturesNear(scrolled, sections),
     );
     // With the 3D, also a frozen one, onCamera has the last word.
     if (!covered) followCamera(stills.shown);

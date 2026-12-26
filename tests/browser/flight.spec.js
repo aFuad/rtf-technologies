@@ -30,7 +30,11 @@ for (const framesPerSecond of [60, 30]) {
       expect(Math.abs(position - target), `${windows}`).toBeLessThan(0.005);
       expect(veil, `${windows}`).toBe(0);
       if (windows === 0) expect(target).toBe(0);
-      else if (windows >= 2.3) expect(target).toBe(1);
+      else if (windows === 3.5) {
+        // Already on the way to the next place.
+        expect(target).toBeGreaterThan(1);
+        expect(target).toBeLessThan(2);
+      } else if (windows >= 2.3) expect(target).toBe(1);
       else {
         expect(target).toBeGreaterThan(0);
         expect(target).toBeLessThan(1);
@@ -292,10 +296,14 @@ test("the page follows wheel and keys at once", async ({ open }) => {
   const scrolled = () => visit.page.evaluate(() => scrollY / innerHeight);
   await visit.page.mouse.wheel(0, 300);
   await expect.poll(scrolled).toBeCloseTo(300 / 800, 2);
+  const { length } = await visit.place();
   await visit.page.keyboard.press("End");
-  await expect.poll(scrolled).toBeCloseTo(3.5, 1);
+  await expect.poll(scrolled).toBeCloseTo(length - 1, 1);
   await visit.page.keyboard.press("Home");
   await expect.poll(scrolled).toBe(0);
   await visit.page.keyboard.press("PageDown");
   await expect.poll(scrolled).toBeGreaterThan(0.8);
+  const { scrolled: before } = await visit.place();
+  await visit.page.keyboard.press("Space");
+  await expect.poll(scrolled).toBeGreaterThan(before + 0.8);
 });

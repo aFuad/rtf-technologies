@@ -202,3 +202,16 @@ test("a flight leaves out one pause, and counts a repeated one", () => {
   // Without its pause this one is shorter than a second.
   assert.equal(fly(26, 20, { within: 2000 }), 0);
 });
+
+test("a flight that rests in the middle for ten minutes is still one flight", () => {
+  const watch = createSpeedWatch("high");
+  run(watch, 60, 5);
+  watch.frame(1000 / 60, 0.5, 0);
+  assert.equal(
+    run(watch, 60, 600, () => 0.5),
+    undefined,
+  );
+  watch.frame(1000 / 60, 1, 0);
+  assert.equal(watch.numbers.flights, 1);
+  assert.ok(Math.abs(watch.numbers.lowestFlight - 60) < 1e-6);
+});

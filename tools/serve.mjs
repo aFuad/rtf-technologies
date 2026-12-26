@@ -40,6 +40,7 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".avif": "image/avif",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
 };
 
 /**
@@ -244,6 +245,25 @@ function openBrowser(url) {
   );
 }
 
+/**
+ * Puts the site's address into the pages (BR-20). Loaded only here: whatever is
+ * missing or locked, the site has to open all the same.
+ */
+async function updateShareTags() {
+  try {
+    const { writeShareTags } = await import("./share-tags.mjs");
+    await writeShareTags(SITE);
+  } catch (error) {
+    console.error(`
+  Sayt ünvanı səhifələrə yazılmadı. Sayt işləyir, amma keçid
+  önizləməsi hazır deyil. Yoxlayın: qovluq ZIP-dən bütöv çıxarılıb?
+  Qovluğun içindəki faylları dəyişmək olur?
+
+  ${error.message}
+`);
+  }
+}
+
 async function main(phone) {
   if (!existsSync(join(SITE, "index.html"))) {
     console.error(`
@@ -254,6 +274,7 @@ async function main(phone) {
     process.exitCode = 1;
     return;
   }
+  await updateShareTags();
   try {
     if (!phone) {
       const { url } = await startServer({ root: SITE });

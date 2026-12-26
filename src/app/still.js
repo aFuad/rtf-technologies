@@ -3,7 +3,7 @@
  * how it is loaded and shown. `tools/still.mjs` takes the pictures from the 3D
  * with the same cameras, so a picture lies exactly where the 3D stands.
  */
-import { cameraAt, CAMERA_SET_NAMES, framedAs } from "../stops.js";
+import { cameraAt, CAMERA_SET_NAMES, framedAs, placeAt } from "../stops.js";
 
 /** Names of the stops in the files, in the order of the positions. */
 export const STOP_NAMES = ["opening", "web", "ai", "design", "it", "contact"];
@@ -107,35 +107,46 @@ export function picturePlace(position, set) {
 }
 
 /**
+ * A section and the stop whose picture belongs to it. `picture`: it asks for
+ * another stop's picture than the place on the way would give.
+ * @typedef {import("../stops.js").Place & { stop: number, picture?: number }} Section
+ */
+
+/**
  * Which stop's picture stands behind the page without 3D.
  *
  * @param {object} page
  * @param {boolean} page.long the long page, with flights
  * @param {number} page.progress
  * @param {number} page.scrolled in small window heights
- * @param {import("../stops.js").Place[]} page.places
+ * @param {Section[]} page.sections all sections, in order
  * @returns {number} the position whose picture is shown
  */
-export function pictureAt({ long, progress, scrolled, places }) {
-  // Half-way through a flight; without flights, when the next section's upper
-  // edge passes the middle of the window.
-  if (long) return Math.round(progress);
-  const next = places.findIndex(({ top }) => top > scrolled + 0.5);
-  // Under a long Founder notice even the first section begins below the middle.
-  return Math.max(0, (next === -1 ? places.length : next) - 1);
+export function pictureAt({ long, progress, scrolled, sections }) {
+  // Half-way through a flight, unless something in it has its own picture.
+  if (long) {
+    const { picture } = sections[placeAt(scrolled, sections)];
+    return picture ?? Math.round(progress);
+  }
+  // Without flights, when the next section's upper edge passes the middle of
+  // the window. Under a long Founder notice even the first begins below it.
+  const next = sections.findIndex(({ top }) => top > scrolled + 0.5);
+  const index = Math.max(0, (next === -1 ? sections.length : next) - 1);
+  return sections[index].picture ?? sections[index].stop;
 }
 
 /**
- * The stops whose sections are near, so that their pictures are loaded.
+ * The stops whose pictures belong to sections that are near, so that they are
+ * loaded.
  * @param {number} scrolled in small window heights
- * @param {import("../stops.js").Place[]} places
+ * @param {Section[]} sections
  */
-export function picturesNear(scrolled, places) {
-  return places.flatMap(({ top, height }, position) =>
-    top < scrolled + 1 + NEAR && top + height > scrolled - NEAR
-      ? [position]
-      : [],
+export function picturesNear(scrolled, sections) {
+  const near = sections.filter(
+    ({ top, height }) =>
+      top < scrolled + 1 + NEAR && top + height > scrolled - NEAR,
   );
+  return [...new Set(near.map(({ stop, picture }) => picture ?? stop))];
 }
 
 /**

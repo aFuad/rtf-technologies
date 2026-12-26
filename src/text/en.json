@@ -18,11 +18,39 @@
     "title": "Services",
     "web": {
       "title": "Websites and mobile apps",
-      "text": "For any business whose customers are online. We build company websites, online shops and mobile apps. They work well on a phone and a computer, and show what you offer and how to reach you."
+      "text": "For businesses whose customers are online. For example, a restaurant shows its menu, a clinic its consulting hours, a shop its goods. We build company websites, online shops and mobile apps. Just look at this page: it is in three languages, keeps no cookies, and its city is built from our logo."
+    },
+    "ai": {
+      "title": "Artificial intelligence",
+      "text": "For teams that repeat the same work by hand every day. We build AI software that drafts replies, reads documents and sorts information. For example, a customer writes: “Where is my order?” The software drafts the answer, and your colleague reads it and sends it. Your people always make the final decision."
+    },
+    "design": {
+      "title": "Design and branding",
+      "text": "For companies that are starting out or renewing their look. We create the logo, colours, typeface and the rules for using them. Your sign, your business card and your website all show the same company."
+    },
+    "it": {
+      "title": "IT support and networks",
+      "text": "For offices without their own IT specialist. A computer will not start, the printer will not print, the network is down? We set up computers, internet and the office network, and help when something stops working."
     }
+  },
+  "start": {
+    "title": "Where do I start?",
+    "lead": "You do not need technical words. Tell us three things:",
+    "items": [
+      "What does your business do?",
+      "What is missing, not working or taking too much time?",
+      "When do you need it?"
+    ],
+    "price": "The price depends on the amount of work. For a website, for example, the number of pages and languages and online payment change it. Ask us for the price."
+  },
+  "idea": {
+    "title": "This city is our logo",
+    "name": "The RTF in our name stands for “Road To Future”. The T inside the R is that road.",
+    "company": "RTF Technologies is a newly opened technology company. Websites, AI, design and IT support: all in one place."
   },
   "contact": {
     "title": "Contact us",
+    "write": "If calling does not suit you, write to us.",
     "rows": [
       {
         "label": "Phone",

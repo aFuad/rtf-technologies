@@ -35,7 +35,7 @@ export function planTraffic() {
 
 const VERTEX = `
 attribute vec4 trail;
-uniform float time, eyeHeight;
+uniform float time, eyeHeight, gild;
 varying vec3 w;
 varying vec2 q;
 varying float away;
@@ -48,7 +48,7 @@ void main() {
   float width = mix(.34, .75, smoothstep(10., 120., eyeHeight));
   w = vec3(${float(AVENUE.x)} + across + position.x * width, .23, -y);
   q = position.xy * 2.;
-  strength = (y < 0. ? exp(y / 24.) : 1.) * (.5 + .6 * trail.w);
+  strength = (y < 0. ? exp(y / 24.) : 1.) * (.5 + .6 * trail.w) * (1. - gild);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
 }`;
 
@@ -64,6 +64,8 @@ void main() {
     * (1. - pow(abs(q.y), 6.)) * strength;
   if (light < .001) discard;
   vec3 color = mix(${COLOR.headlight} * 1.5, ${COLOR.taillight} * 1.7, step(.5, away));
+  // In movement they go down three times as far as the rest (stage.js).
+  light /= 1. + (toneMappingExposure - 1.) * 3.;
   gl_FragColor = vec4(color * light * exp(-length(w - cameraPosition) * haze * .4), 1.);
   ${FINISH}
 }`;

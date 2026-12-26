@@ -42,6 +42,9 @@ const FLIGHT = 0.45; // as a share of the round
 /** On the screen this makes the paper about 30% brighter. */
 const BRIGHTER = 0.13;
 
+/** How close to its middle the star's curves bend. More makes it fatter. */
+const SLIM = 0.063;
+
 /** A spot `along` the front of the building from its middle, and before it. */
 function spotAt(along, before, height) {
   const across = Math.cos(TURN);
@@ -72,7 +75,7 @@ function drawPaper(context, marked) {
   if (marked) box(100, 16, 28, 18, PICTURE.accent);
 }
 
-/** A star with four long points. */
+/** A star with four long points, one curve from each to the next. */
 function spark(size) {
   const point = (quarter, share) => [
     Math.sin((quarter * Math.PI) / 2) * size * share,
@@ -81,10 +84,13 @@ function spark(size) {
   const shape = new Shape();
   shape.moveTo(...point(0, 1));
   for (let i = 0; i < 4; i++) {
-    shape.quadraticCurveTo(...point(i, 0.12), ...point(i + 0.5, 0.21));
-    shape.quadraticCurveTo(...point(i + 1, 0.12), ...point(i + 1, 1));
+    shape.bezierCurveTo(
+      ...point(i, SLIM),
+      ...point(i + 1, SLIM),
+      ...point(i + 1, 1),
+    );
   }
-  return new ShapeGeometry(shape, 8);
+  return new ShapeGeometry(shape, 16);
 }
 
 function block() {

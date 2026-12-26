@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isOwnComputer, noticeText } from "../../src/app/notice.js";
+import {
+  isOwnComputer,
+  noticeText,
+  problemText,
+} from "../../src/app/notice.js";
+import { readSettings } from "../../src/app/settings.js";
 
 test("only a folder and localhost are the Founder's own computer", () => {
   const own = (address) => isOwnComputer(new URL(address));
@@ -62,4 +67,34 @@ test("the first line names every case", () => {
     ),
     ["Telef", "E-poç", "3D gö", "Keçid"],
   );
+});
+
+test("US-08/AC-11: every rejected entry has its name and its right form", () => {
+  const { problems } = readSettings({
+    telefon: "1",
+    whatsapp: "?",
+    email: "ad",
+    sosial: ["a", "https://example.com/", "b", "", "", "c", "d"],
+    unvan: { az: "ə".repeat(121) },
+    is_saatlari: { en: 5 },
+    sayt_unvani: "example.com",
+    ingilis_yoxlanilib: "true",
+  });
+  assert.deepEqual(problems.map(problemText), [
+    "Telefon: rəqəmlərin sayı düz deyil. Belə yazın: +994 və 9 rəqəm.",
+    "WhatsApp: nömrə oxunmadı. Belə yazın: +994 və 9 rəqəm.",
+    "E-poçt: ünvan düz deyil. Belə yazın: ad@sayt.az.",
+    "Sosial şəbəkə 1: keçid düz deyil. https:// ilə başlayan tam ünvanı yazın.",
+    "Sosial şəbəkə 3: keçid düz deyil. https:// ilə başlayan tam ünvanı yazın.",
+    "Sosial şəbəkə 4: keçid düz deyil. https:// ilə başlayan tam ünvanı yazın.",
+    "Sosial şəbəkələr: ən çoxu 4 keçid göstərilir. Artığını silin.",
+    "Ünvan: mətn çox uzundur. Ən çoxu 120 işarə yazın.",
+    "İş saatları (ingiliscə): mətn oxunmadı. Onu dırnaq içində yazın.",
+    "Sayt ünvanı: ünvan düz deyil. https:// ilə başlayan tam ünvanı yazın.",
+    "İngilis dili yoxlanılıb: yalnız true və ya false yazın.",
+    "Parametr faylında hərflər pozulub. Faylı Notepad-da UTF-8 kimi yadda saxlayın.",
+  ]);
+  const [name] = readSettings({ yoxlama: "Əə", Telefon: "1" }).problems;
+  assert.match(problemText(name), /^“Telefon” adlı yer yoxdur/);
+  assert.match(problemText(readSettings().problems[0]), /^settings\.js faylı/);
 });
