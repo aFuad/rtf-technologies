@@ -10,6 +10,8 @@ const { ink, paper, paperLight, accent, text, field, notch } = PICTURE;
 
 const PAGE = { x: 67, y: 28.5, height: 5.6, turn: -0.3 };
 const PHONE = { x: 57.6, y: 21.2, height: 5, turn: -0.36 };
+/** Out of the way before the camera comes past. */
+const MOVES = { lies: [3.1, 3.5] };
 
 /** Lines of text, as bars. */
 function lines({ box }, x, y, step, widths, height) {
@@ -73,15 +75,16 @@ export const web = {
         { width: 14.6, height: 10.4, depth: 2.4, radius: 0.35 },
         PALETTE.gold,
         PAGE,
+        MOVES,
       ),
-      picture({ width: 14, height: 9.8 }, AREAS.webPage, PAGE),
+      picture({ width: 14, height: 9.8 }, AREAS.webPage, PAGE, MOVES),
       body(
         { width: 4.7, height: 9.6, depth: 0.9, radius: 0.75 },
         PALETTE.goldLight,
         PHONE,
+        MOVES,
       ),
-      picture({ width: 4.2, height: 9.1 }, AREAS.phone, PHONE),
+      picture({ width: 4.2, height: 9.1 }, AREAS.phone, PHONE, MOVES),
     ],
   }),
-  lowers: [3.1, 3.5],
 };

@@ -5,7 +5,7 @@
  *
  * Movements after the web place, from position 1 on, come with their flights.
  */
-import { Scene } from "three";
+import { Group, Scene } from "three";
 import { ai } from "../places/ai.js";
 import { design } from "../places/design.js";
 import { it } from "../places/it.js";
@@ -59,6 +59,7 @@ export function createCity() {
   const uniforms = {
     rise: { value: 1 },
     placesRise: { value: 1 },
+    progress: { value: 0 }, // the camera's position, 0 to 5
     eyeHeight: { value: 1 },
     time: { value: 0 },
     haze: { value: 0 },
@@ -66,12 +67,20 @@ export function createCity() {
   };
   const scene = new Scene();
   const buildings = createBuildings(planCity(), uniforms);
-  const places = createPlaces([web, ai, design, it], uniforms);
+  const {
+    mesh: places,
+    extras,
+    moveExtras,
+    drawPictures,
+  } = createPlaces([web, ai, design, it], uniforms);
+  const moving = new Group();
+  if (extras.length) moving.add(...extras);
   const traffic = createTraffic(uniforms);
   const reflections = [createReflection(buildings), createReflection(places)];
   scene.add(
     buildings,
     places,
+    moving,
     ...reflections,
     createSky(uniforms),
     createShoreline(uniforms),
@@ -81,23 +90,32 @@ export function createCity() {
 
   return {
     scene,
+    /** Once, before the shaders are prepared. */
+    drawPictures,
     /**
      * @param {object} moment
      * @param {number} moment.position
      * @param {number} moment.eyeHeight height of the camera
      * @param {number} moment.time seconds of traffic
      * @param {{ wetRoad: boolean, traffic: number }} moment.quality
+     * @param {boolean} [moment.everything] shows also the extras that have
+     *   nothing to show now, so that they reach the graphics chip
      */
-    update({ position, eyeHeight, time, quality }) {
+    update({ position, eyeHeight, time, quality, everything }) {
       const growth = growthAt(position);
       const reflects = quality.wetRoad && eyeHeight < REFLECTION_BELOW;
       uniforms.rise.value = growth.buildings;
       uniforms.placesRise.value = growth.places;
+      uniforms.progress.value = position;
       uniforms.eyeHeight.value = eyeHeight;
       uniforms.time.value = time;
       uniforms.haze.value = HAZE_AMOUNT * (1 - soft(HAZE_HEIGHTS, eyeHeight));
       uniforms.wet.value = quality.wetRoad ? 1 : 0;
-      places.visible = growth.places > 0;
+      places.visible = moving.visible = growth.places > 0;
+      if (moving.visible) {
+        moveExtras({ position, time, rise: growth.places });
+      }
+      if (everything) for (const extra of extras) extra.visible = true;
       reflections[0].visible = reflects;
       reflections[1].visible = reflects && places.visible;
       traffic.geometry.instanceCount = Math.round(TRAILS * quality.traffic);

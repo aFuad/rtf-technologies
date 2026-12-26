@@ -1,4 +1,4 @@
-/* ---- What stands behind the page. Task S3 adds the still pictures. */
+/* ---- What stands behind the page */
 
 .scene,
 .picture {
@@ -19,6 +19,14 @@
   opacity: 1;
   transition: opacity var(--scene-in) var(--ease-even);
 }
+/* Stopped: the still picture is there, and the frozen one fades off it. */
+.scene[data-leaving] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--picture-in) var(--ease-even),
+    visibility 0s var(--picture-in);
+}
 .scene canvas {
   display: block;
   width: 100%;
@@ -27,6 +35,11 @@
 .picture {
   z-index: var(--layer-picture);
   container-type: inline-size;
+
+  /* Where the city's space begins. `view.js` changes it here while the Founder
+     notice is in view. */
+  --city-top: var(--page-top);
+  --city-height: calc(100svh - var(--city-top));
 }
 /* Hidden as soon as the canvas covers it, so that a fade shows plain ground. */
 .scene[data-shown] + .picture {
@@ -41,11 +54,10 @@ html:not([data-view]) .picture {
 /* The mark, seen from the opening's camera. The build adds one path for each
    camera, and --shift-x, --shift-y and --framed-as for each camera set. */
 .outline {
-  --city-height: calc(100svh - var(--page-top));
   --size: var(--city-height);
   position: absolute;
   top: calc(
-    var(--page-top) + var(--city-height) * (0.5 - var(--shift-y)) -
+    var(--city-top) + var(--city-height) * (0.5 - var(--shift-y)) -
       var(--size) / 2
   );
   left: calc(50% - var(--shift-x) * 100%);
@@ -67,7 +79,74 @@ html[data-nearly-square] .outline {
   opacity: 0;
 }
 
+/* The still pictures (`still.js`, `tools/still.mjs`). `--frame` is the height
+   that stands for the city's space. The centres of both lie on each other,
+   moved by the difference between the window's shift and the picture's own. */
+.still {
+  --frame: max(var(--city-height), 100cqw / var(--covers));
+  position: absolute;
+  top: calc(
+    var(--city-top) + var(--city-height) * (0.5 - var(--shift-y)) -
+      var(--frame) * (0.5 - var(--taken-y))
+  );
+  left: calc((0.5 - var(--shift-x)) * 100%);
+  width: auto;
+  max-width: none;
+  height: calc(var(--frame) * var(--picture-height));
+  opacity: 0;
+  translate: calc((var(--taken-x) - 0.5) * 100%);
+}
+.still[data-shape="square"] {
+  --frame: calc(
+    var(--lens) * min(100cqw / var(--framed-as), var(--city-height))
+  );
+}
+.still:is([data-state="shown"], [data-state="under"]) {
+  opacity: 1;
+}
+.still[data-state="shown"] {
+  z-index: 1;
+  animation: still-appears var(--picture-in) var(--ease-even);
+}
+.still[data-state="leaving"] {
+  animation: still-leaves var(--picture-change) var(--ease-even);
+}
+.picture[data-fade="change"] .still[data-state="shown"] {
+  animation-duration: var(--picture-change);
+}
+.picture[data-fade="none"] .still {
+  animation: none;
+}
+@keyframes still-appears {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Not the other one in reverse: a browser starts an animation again only if its
+   name is another one. */
+@keyframes still-leaves {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .still[data-state] {
+    animation: none;
+  }
+}
+
 /* ---- Opening */
+
+/* The Founder notice above it takes its height from the opening. */
+.opening {
+  min-height: calc(100svh - var(--notice-height, 0px));
+}
 
 .opening-links {
   display: flex;

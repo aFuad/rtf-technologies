@@ -1,1 +1,51 @@
-/* The Founder notice comes with task S3. */
+/* The Founder notice, above the page. Visitors never get it (`notice.js`). */
+.notice {
+  position: relative;
+  z-index: var(--layer-skip);
+  margin-top: var(--page-top);
+  padding: 11px 20px;
+  border-left: var(--border-notice) solid var(--color-action);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--text-size-control);
+  line-height: var(--line-height-note);
+}
+.notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 26px;
+}
+.notice-title {
+  font-weight: var(--font-weight-strong);
+}
+.notice-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.notice :is(a, button) {
+  color: inherit;
+  text-decoration: underline var(--border-control);
+  text-underline-offset: 4px;
+}
+.notice-list {
+  margin: 0;
+  padding: var(--space-2) 0 0 var(--space-4);
+}
+.notice-list li + li {
+  margin-top: var(--space-1);
+}
+/* The buttons have a row of their own under the text. */
+html:not([data-kind="desktop"], [data-kind="low"]) .notice-title {
+  flex-basis: 100%;
+}
+@media (hover: hover) {
+  .notice :is(a, button):hover {
+    text-decoration-thickness: var(--border-current);
+  }
+}

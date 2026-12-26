@@ -3,15 +3,20 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { buildSite, checkTexts, outlinePath } from "../../tools/build.mjs";
-import { renderPage } from "../../src/page.js";
+import { LANGUAGES, renderPage } from "../../src/page.js";
 
 let folder;
 let html;
+const pages = {};
 before(async () => {
   folder = await mkdtemp(join(tmpdir(), "rtf ə "));
   await buildSite(folder);
-  html = await readFile(join(folder, "index.html"), "utf8");
+  for (const { lang, file } of LANGUAGES) {
+    pages[lang] = await readFile(join(folder, file), "utf8");
+  }
+  html = pages.az;
 });
 after(() => rm(folder, { recursive: true }));
 
@@ -33,6 +38,113 @@ test("language files with other keys or empty values stop the build", async () =
     () => checkTexts({ az: { a: ["x"] }, en: { a: [] } }),
     /differ/,
   );
+  // Only the first language has no review note.
+  const reviewNote = "x";
+  checkTexts({ az: { a: "x" }, en: { a: "x", reviewNote } });
+  assert.throws(() => checkTexts({ az: { a: "x" }, en: { a: "x" } }), /differ/);
+  assert.throws(
+    () => checkTexts({ az: { a: "x", reviewNote }, en: { a: "x" } }),
+    /differ/,
+  );
+});
+
+test("three pages, each complete in its own language", () => {
+  const titles = {
+    az: "RTF Technologies: Sayt, mobil tətbiq, süni intellekt, dizayn və İT dəstək bir şirkətdən",
+    en: "RTF Technologies: Websites, apps, AI, design and IT support from one company",
+    ru: "RTF Technologies: Сайты, приложения, ИИ, дизайн и ИТ-поддержка в одной компании",
+  };
+  const shape = (page) => [
+    ...page.matchAll(/ id="[^"]+"| data-position="\d"|class="flight[^"]*"/g),
+  ];
+  for (const [lang, page] of Object.entries(pages)) {
+    assert.match(page, new RegExp(`<html lang="${lang}"[ >]`));
+    assert.ok(page.includes(`<title>${titles[lang]}</title>`));
+    assert.doesNotMatch(page, /RFT|undefined/);
+    assert.deepEqual(shape(page).map(String), shape(html).map(String));
+  }
+});
+
+test("no page has text left in another language", () => {
+  const visible = (page) =>
+    page
+      .replace(/<!--.*?-->/gs, "")
+      .replace(/<nav.*?<\/nav>/s, "")
+      .replace(/<[^>]*>/g, " ");
+  assert.doesNotMatch(visible(pages.az), /[а-яё]/i);
+  assert.doesNotMatch(visible(pages.en), /[а-яёəğışçöü]/i);
+  assert.doesNotMatch(visible(pages.ru), /[əğışçöü]/i);
+  const latin = visible(pages.ru).match(/[a-z]+/gi);
+  assert.deepEqual(
+    new Set(latin),
+    new Set(["RTF", "Technologies", "WhatsApp"]),
+  );
+});
+
+test("every page links to all three languages and marks its own", () => {
+  for (const [lang, page] of Object.entries(pages)) {
+    const links = [
+      ...page.matchAll(/<a class="language" href="(.*?)" lang="(.*?)".*?>/g),
+    ];
+    assert.deepEqual(
+      links.map(([, file, name]) => [name, file]),
+      [
+        ["az", "index.html"],
+        ["en", "en.html"],
+        ["ru", "ru.html"],
+      ],
+    );
+    const current = links.filter(([tag]) => tag.includes("aria-current"));
+    assert.deepEqual(
+      current.map(([, , name]) => name),
+      [lang],
+    );
+    assert.match(page, /<nav class="languages" aria-label="[^"]+">/);
+  }
+});
+
+test("English and Russian have the review note, Azerbaijani has none", () => {
+  assert.doesNotMatch(pages.az, /data-note|review-note/);
+  assert.match(pages.en, /<html lang="en" data-note>/);
+  assert.match(
+    pages.en,
+    />English text is awaiting review by a fluent reader\.</,
+  );
+  assert.match(pages.ru, /<html lang="ru" data-note>/);
+  assert.match(pages.ru, />Текст ждёт проверки носителем языка\.</);
+});
+
+test("the settings come before the script that reads them", () => {
+  for (const page of Object.values(pages)) {
+    assert.match(
+      page,
+      /<script src="settings\.js"><\/script>\s*<script src="assets\/start\.js">/,
+    );
+  }
+});
+
+test("a new folder gets the settings file, which is empty so far", async () => {
+  const bytes = await readFile(join(folder, "settings.js"));
+  const source = new URL("../../site/settings.js", import.meta.url);
+  assert.deepEqual(bytes, await readFile(source));
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+
+  const window = {};
+  runInNewContext(bytes.toString("utf8").slice(1), { window });
+  const settings = JSON.parse(JSON.stringify(window.RTF_SETTINGS));
+  const none = { az: "", en: "", ru: "" };
+  assert.deepEqual(settings, {
+    telefon: "",
+    whatsapp: "",
+    email: "",
+    unvan: none,
+    is_saatlari: none,
+    sosial: [],
+    sayt_unvani: "",
+    ingilis_yoxlanilib: false,
+    rus_yoxlanilib: false,
+    yoxlama: "Əə",
+  });
 });
 
 test("the page has the name, the offer and the way to contact", () => {
@@ -91,6 +203,10 @@ test("a build changes nothing in a folder that is not its own", async () => {
 
   // A page that only quotes the mark of our pages is foreign too.
   const comment = html.match(/<!--.*?-->/)[0];
+  const foreign = join(other, "ru.html");
+  await writeFile(foreign, "theirs");
+  await assert.rejects(buildSite(other), /ru.html is not from this build/);
+  await rm(foreign);
   for (const content of [
     "theirs",
     `<!doctype html><p>${comment}</p>`,

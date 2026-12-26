@@ -1,7 +1,14 @@
 /**
  * Runs in `<head>` before the first paint and fixes everything that would
- * otherwise move under the reader: window kind and page length.
+ * otherwise move under the reader: review note, window kind, page length, and
+ * whether motion stays stopped.
  */
+import {
+  isChecked,
+  opensStill,
+  rememberStill,
+  withoutStill,
+} from "./language.js";
 import { isOwnComputer } from "./notice.js";
 import { markWindowKind } from "./window-size.js";
 
@@ -29,10 +36,26 @@ const forced =
   new URLSearchParams(location.search).get("view") === "3d";
 const reason = whyNot3d(forced);
 
+// Before the window kind: the note changes the cameras.
+if (isChecked(window.RTF_SETTINGS, root.lang)) {
+  root.removeAttribute("data-note");
+}
 markWindowKind();
+
+const still = opensStill({
+  type: performance.getEntriesByType("navigation")[0]?.type,
+  search: location.search,
+  state: history.state,
+});
+const address = withoutStill(location.href);
+if (address !== location.href || history.state?.still) {
+  rememberStill(still, address);
+}
+
 root.dataset.view = "still";
 if (reason) {
   root.dataset.reason = reason;
 } else {
   root.dataset.length = "long";
+  if (still) root.dataset.reason = "stopped";
 }

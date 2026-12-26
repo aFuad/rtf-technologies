@@ -19,6 +19,11 @@ const EXPOSURE = 1.12;
 const QUICK_FRAMES = 3;
 const QUICK = 50;
 const LONGEST_TRY = 1000;
+/**
+ * The positions where something new comes into view. Each is drawn once unseen,
+ * so that nothing reaches the graphics chip for the first time during a flight.
+ */
+const FIRST_SEEN = [1, 2, 3, 3.5];
 /** Seconds: traffic stands while the canvas fades in, then gets going. */
 const FADE_IN = 0.4;
 const TRAFFIC_WAKES = 1.2;
@@ -92,7 +97,7 @@ export function createStage(canvas, options, journey) {
   let last; // time of the last frame; undefined after any break
   let paused = false;
   let prepared = false; // shaders are ready
-  let uploaded = false; // shapes and pictures are on the graphics chip
+  const firsts = [...FIRST_SEEN]; // still to be drawn unseen
   let ready = false; // onReady() was called
   let over = false;
   let tried = 0;
@@ -170,6 +175,7 @@ export function createStage(canvas, options, journey) {
       eyeHeight: pose.at[2],
       time: moment.time,
       quality,
+      everything: moment.everything,
     });
     renderer.render(city.scene, moment.camera === "above" ? above : eye);
   }
@@ -191,11 +197,9 @@ export function createStage(canvas, options, journey) {
 
   /** Frames drawn unseen, until they are quick or a second has passed. */
   function prepare(ms) {
-    if (!uploaded) {
-      // Everything is in view at the web place. So all shapes and pictures reach
-      // the graphics chip now, and not in the middle of the descent.
-      draw({ position: 1, time, level });
-      uploaded = true;
+    if (firsts.length) {
+      draw({ position: firsts.shift(), time, level, everything: true });
+      return;
     }
     journey.place(getScroll());
     drawNow();
@@ -300,6 +304,8 @@ export function createStage(canvas, options, journey) {
     measure();
     journey.viewChanged(getView(), getScroll(), true);
     journey.place(getScroll());
+    await city.drawPictures();
+    if (over) return;
     await renderer.compileAsync(city.scene, eye);
     if (over) return;
     if (!shadersWork()) {

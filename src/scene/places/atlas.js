@@ -15,7 +15,26 @@ export const ATLAS_SIZE = 1024;
 export const AREAS = {
   webPage: { x: 0, y: 0, width: 720, height: 504 },
   phone: { x: 724, y: 0, width: 300, height: 650 },
+  paperWithTable: { x: 724, y: 656, width: 146, height: 192 },
+  paper: { x: 874, y: 656, width: 146, height: 192 },
+  board: { x: 0, y: 508, width: 720, height: 480 },
+  servers: { x: 724, y: 852, width: 300, height: 172 },
+  /** The part of the web page that the computers at IT show. Drawn by `web.js`. */
+  smallPage: { x: 24, y: 116, width: 680, height: 370 },
 };
+
+/** For letters in the picture, as a canvas wants it. */
+export const LETTERS = "640 330px Geologica";
+/** So long the picture waits for the font, in milliseconds. */
+const LONGEST_WAIT = 2000;
+
+/** Ends in any case: without the font, letters are drawn in a system font. */
+export function fontLoaded() {
+  return Promise.race([
+    document.fonts.load(LETTERS).catch(() => {}),
+    new Promise((done) => setTimeout(done, LONGEST_WAIT)),
+  ]);
+}
 
 /** Short names for the shapes that the pictures consist of. */
 export function pen(context) {
@@ -56,13 +75,19 @@ export function pen(context) {
   return { box, dot, landscape };
 }
 
+/** An empty picture. `drawAtlas` fills it once the font is there. */
+export function createAtlas() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = ATLAS_SIZE;
+  return canvas;
+}
+
 /**
+ * @param {HTMLCanvasElement} canvas
  * @param {{ atlas: (Area & { draw(context: CanvasRenderingContext2D): void })[] }[]} places
  *   each `draw` works in pixels of its own area
  */
-export function drawAtlas(places) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = ATLAS_SIZE;
+export function drawAtlas(canvas, places) {
   const context = canvas.getContext("2d");
   context.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
   for (const { x, y, draw } of places.flatMap(({ atlas }) => atlas)) {
@@ -71,5 +96,4 @@ export function drawAtlas(places) {
     draw(context);
     context.restore();
   }
-  return canvas;
 }

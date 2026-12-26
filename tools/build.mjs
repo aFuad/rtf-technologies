@@ -6,7 +6,7 @@
  *   node tools/build.mjs --out <folder>  writes somewhere else
  *   node tools/build.mjs --watch         rebuilds a temporary folder and serves it
  */
-import { existsSync, watch } from "node:fs";
+import { constants, existsSync, watch } from "node:fs";
 import {
   copyFile,
   mkdir,
@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import * as esbuild from "esbuild";
 import { markOutline } from "../src/logo/mark.js";
-import { renderPage } from "../src/page.js";
+import { LANGUAGES, renderPage } from "../src/page.js";
 import {
   cameraAt,
   CAMERA_SET_NAMES,
@@ -36,8 +36,8 @@ import { calculatePace } from "./pace.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(ROOT, "src");
 
-/** Language and file name of every page. Task S1 adds en and ru. */
-const PAGES = [["az", "index.html"]];
+/** The one file of the site that people edit. Builds never change it. */
+const SETTINGS = "settings.js";
 
 /** The start of a page that this script has written (`page.js`). */
 const GENERATED = /^<!doctype html>\s*<!-- Bu fayl avtomatik yaradılır\./;
@@ -62,7 +62,8 @@ const SCRIPT_OPTIONS = {
 
 /**
  * Stops the build if a language file has other keys than the first one, or an
- * empty value.
+ * empty value. Only `reviewNote` differs: every language has it but the first,
+ * which is the Founder's own.
  * @param {Record<string, any>} texts by language
  */
 export function checkTexts(texts) {
@@ -78,7 +79,7 @@ export function checkTexts(texts) {
   const [first, ...others] = Object.keys(texts);
   const listOf = (lang) =>
     keysOf(texts[lang], lang).map((key) => key.slice(lang.length + 1));
-  const expected = new Set(listOf(first));
+  const expected = new Set([...listOf(first), "reviewNote"]);
   for (const lang of others) {
     const keys = new Set(listOf(lang));
     const different = [
@@ -220,7 +221,7 @@ async function isGenerated(page) {
  * this script.
  */
 async function clean(out) {
-  const pages = PAGES.map(([, file]) => join(out, file)).filter(existsSync);
+  const pages = LANGUAGES.map(({ file }) => join(out, file)).filter(existsSync);
   for (const page of pages) {
     if (!(await isGenerated(page))) {
       throw new Error(`${page} is not from this build. Nothing was changed.`);
@@ -252,7 +253,7 @@ async function checkSizes(out) {
     .filter((file) => /\.\w+$/.test(file));
   const shared = assets.filter((file) => !file.endsWith("scene.js"));
   const rows = [["Scene", await kb("assets/scene.js"), SCENE_LIMIT]];
-  for (const [, page] of PAGES) {
+  for (const { file: page } of LANGUAGES) {
     rows.push([
       `First screen, ${page}`,
       await kb(page, ...shared),
@@ -269,6 +270,22 @@ async function checkSizes(out) {
   }
 }
 
+/**
+ * Puts the settings file beside the pages. One that is there already stays as
+ * it is, so `site/` always keeps its own.
+ */
+async function addSettings(out) {
+  try {
+    await copyFile(
+      join(ROOT, "site", SETTINGS),
+      join(out, SETTINGS),
+      constants.COPYFILE_EXCL,
+    );
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+  }
+}
+
 /** @param {string} out the folder that gets the site */
 export async function buildSite(out) {
   const assets = join(out, "assets");
@@ -280,10 +297,11 @@ export async function buildSite(out) {
   await mkdir(out, { recursive: true });
   // The pages first: they show the next build that assets/ is ours, even if
   // this one breaks off.
-  for (const [lang, file] of PAGES) {
+  for (const { lang, file } of LANGUAGES) {
     const page = renderPage({ lang, text: texts[lang], logo, outlines });
     await writeFile(join(out, file), page);
   }
+  await addSettings(out);
   await mkdir(join(assets, "fonts"), { recursive: true });
   await Promise.all([
     buildStyles(assets, css),

@@ -36,4 +36,12 @@ export const PICTURE = {
   dawn: "#E2A544",
   hill: "#3A240D",
   notch: "#000",
+  board: "#14100B",
+  swatches: ["#F7ECD2", "#E6B75C", "#A9702A", "#4C2F12"],
+  // Servers: the rack, one unit in it, its slot, its bays, a lamp that is off.
+  rack: "#050505",
+  unit: "#5E4320",
+  slot: "#0B0A09",
+  bay: "#0E0B08",
+  lampOff: "#2A1A0A",
 };

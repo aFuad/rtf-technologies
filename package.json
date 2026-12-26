@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test \"tests/unit/**/*.test.js\"",
-    "test:browser": "playwright test --pass-with-no-tests",
+    "test:browser": "playwright test",
     "still": "node tools/still.mjs",
     "flicker": "node tools/flicker.mjs"
   },

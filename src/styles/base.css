@@ -114,9 +114,15 @@
   --focus-safe-top: 140px;
   --focus-safe-bottom: 96px;
 
-  /* Header: least height and space above the logo, without languages (trial) */
+  /* Header. The height is what sections keep free for it, with the note; the
+     header itself is as high as its content. */
   --header-height: 80px;
   --header-padding: 16px;
+  --header-end: 14px; /* below the last row */
+  --language-size: var(--text-size-control);
+  --language-gap: var(--space-6);
+  --action-gap: 28px; /* between action and languages */
+  --logo-gap: 28px; /* least space beside the logo */
 
   /* Movement */
   --time-press: 80ms;
@@ -146,6 +152,14 @@ html[data-kind="low"] {
   --focus-safe-bottom: 72px;
   --header-height: 54px;
   --header-padding: 8px;
+  --header-end: 2px;
+}
+html[data-note] {
+  --header-height: 106px;
+}
+html[data-kind="low"][data-note] {
+  --header-height: 88px;
+  --header-end: 10px;
 }
 @media (max-width: 899.98px) {
   html:is([data-kind="desktop"], [data-kind="low"]) {
@@ -155,6 +169,15 @@ html[data-kind="low"] {
     --page-margin: 16px;
     --text-width: 46vw;
     --label-width: 5.5rem;
+    --language-gap: var(--space-4);
+    --action-gap: var(--space-6);
+    --logo-gap: 35px;
+  }
+  html[data-kind="low"] {
+    --language-size: 0.9375rem;
+    --language-gap: var(--space-3);
+    --action-gap: 11px;
+    --logo-gap: 11px;
   }
 }
 html:not([data-kind="desktop"], [data-kind="low"]) {
@@ -178,8 +201,33 @@ html:not([data-kind="desktop"], [data-kind="low"]) {
   --header-fade: 16px;
   --focus-safe-top: 112px;
   --focus-safe-bottom: calc(100px + env(safe-area-inset-bottom));
-  --header-height: 60px;
+  --header-height: 100px;
   --header-padding: 14px;
+  --header-end: 0px;
+  --language-gap: 22px;
+}
+html[data-note]:not([data-kind="desktop"], [data-kind="low"]) {
+  --header-height: 124px;
+}
+/* This note takes two lines in the narrowest windows. */
+html[data-note]:lang(en):not([data-kind="desktop"], [data-kind="low"]) {
+  --header-height: 145px;
+}
+/* The languages alone stay above the services. */
+html:not([data-kind="desktop"], [data-kind="low"]) .services {
+  --header-height: 44px;
+}
+html[data-note]:not([data-kind="desktop"], [data-kind="low"]) .services {
+  --header-height: 68px;
+}
+html[data-note]:lang(en):not([data-kind="desktop"], [data-kind="low"])
+  .services {
+  --header-height: 89px;
+}
+/* Here the logo row is above them. */
+html:not([data-kind="desktop"], [data-kind="low"], [data-kind="very-low"])
+  :is(.opening, .contact) {
+  --focus-safe-top: 170px;
 }
 @media (min-width: 700px) {
   html:not([data-kind="desktop"], [data-kind="low"]) {
@@ -205,8 +253,16 @@ html[data-kind="very-low"] {
   --header-fade: 8px;
   --focus-safe-top: 56px;
   --focus-safe-bottom: calc(68px + env(safe-area-inset-bottom));
-  --header-height: 44px;
   --header-padding: 6px;
+  --language-size: 0.875rem;
+  --language-gap: 20px;
+}
+/* Only the logo is fixed; the opening begins under the languages as well. */
+html[data-kind="very-low"] .opening {
+  --header-height: 80px; /* and the fade: 88px, the logo and the languages */
+}
+html[data-kind="very-low"] .contact {
+  --header-height: 44px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -278,17 +334,22 @@ dd {
 }
 .text {
   position: relative;
-  z-index: var(--layer-page);
-  isolation: isolate;
   width: var(--text-width);
   margin-inline: var(--page-margin);
 }
+.text > * {
+  position: relative;
+  z-index: var(--layer-page);
+}
+/* It reaches into the section before. So it lies under the text of every
+   section, just above the scene, and lets clicks through. */
 .text::before {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: var(--layer-scene);
   inset: var(--ground-text-reach);
   background: var(--ground-text);
+  pointer-events: none;
 }
 /* On phones the ground reaches across the whole window. */
 html:not([data-kind="desktop"], [data-kind="low"]) .text {
@@ -320,17 +381,26 @@ html:not([data-kind="desktop"], [data-kind="low"]) .text > * {
   z-index: var(--layer-fixed);
   top: var(--page-top);
   height: 0;
+
+  /* `view.js` writes the camera's position here on phones. The logo row leaves
+     while the mark is not seen from above (BR-18): 0 there, 1 gone. */
+  --camera-position: 0;
+  --logo-gone: calc(
+    clamp(0, (var(--camera-position) - 0.6) * 10000, 1) *
+      clamp(0, (4.3 - var(--camera-position)) * 10000, 1)
+  );
 }
 .header-row {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  min-height: var(--header-height);
-  padding: var(--header-padding) var(--page-margin) 0;
+  justify-content: flex-end;
+  padding: var(--header-padding) var(--page-margin) var(--header-end);
   background: var(--color-ground);
 }
-.header-row::after {
+.header-row::after,
+html[data-kind="very-low"] .header-logo::after {
   content: "";
   position: absolute;
   inset: 100% 0 auto;
@@ -338,13 +408,137 @@ html:not([data-kind="desktop"], [data-kind="low"]) .text > * {
   background: linear-gradient(var(--color-ground), rgb(7 7 8 / 0));
   pointer-events: none;
 }
-.header svg {
+.header-logo {
   flex: none;
+  margin-right: auto;
+  padding-right: var(--logo-gap);
+}
+.header-logo svg {
+  display: block;
   width: auto;
   height: var(--logo-height);
 }
-.header svg path {
+.header-logo path {
   fill: var(--color-logo);
+}
+/* In the middle beside a higher logo. */
+:is(.header .action, .languages) {
+  margin-top: max(0px, (var(--logo-height) - var(--target-min)) / 2);
+}
+.header .action {
+  margin-right: var(--action-gap);
+}
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--language-gap);
+}
+.language {
+  --ring: calc(var(--focus-width) + var(--focus-offset));
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--target-min);
+  margin-inline: calc(var(--ring) * -1);
+  padding-inline: var(--ring);
+  color: var(--color-text);
+  font-size: var(--language-size);
+  line-height: var(--line-height-control);
+  text-decoration: none;
+  text-underline-offset: 8px;
+}
+/* Flush with the page margin on both sides. */
+.language:first-child {
+  align-items: flex-start;
+}
+.language:last-child {
+  align-items: flex-end;
+}
+.language[aria-current] {
+  font-weight: var(--font-weight-strong);
+  text-decoration: underline var(--border-current);
+}
+/* The bold name, unseen, so that a row is equally wide in every language. */
+.language::after {
+  content: attr(data-name);
+  height: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-strong);
+  visibility: hidden;
+}
+.language:active:not([aria-current]) {
+  text-decoration: underline var(--border-control);
+}
+.review-note {
+  flex-basis: 100%;
+  margin-top: var(--space-1);
+  font-size: var(--text-size-note);
+  line-height: var(--line-height-note);
+  text-align: right;
+}
+/* The Founder has marked this language as checked. */
+html:not([data-note]) .review-note {
+  display: none;
+}
+
+/* Phones: logo row above, languages below. They slide up into its place. */
+html:not([data-kind="desktop"], [data-kind="low"]) .header-row {
+  justify-content: flex-start;
+  translate: 0
+    calc(
+      var(--logo-gone) * -1 *
+        (var(--header-padding) + var(--logo-height) + var(--space-1))
+    );
+  transition: translate var(--time-show) var(--ease-out);
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .header-logo {
+  flex-basis: 100%;
+  padding-right: 0;
+  opacity: calc(1 - var(--logo-gone));
+  transition: opacity var(--time-show) var(--ease-out);
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .languages {
+  margin-top: var(--space-1);
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .review-note {
+  text-align: left;
+}
+
+/* Very low: the header scrolls away with the opening, which begins under it.
+   Only the logo stays. Nothing around it may have a `transform`, `translate`,
+   `filter` or the like, or it would scroll away too. */
+html[data-kind="very-low"] .header {
+  position: relative;
+  top: auto;
+  height: auto;
+  margin-block: var(--page-top) calc(-88px - var(--page-top));
+}
+html[data-kind="very-low"] .header-row {
+  padding-top: 44px;
+  translate: none;
+  transition: none;
+}
+html[data-kind="very-low"] .header-logo {
+  position: fixed;
+  z-index: 1;
+  inset: var(--page-top) 0 auto;
+  height: 44px;
+  padding: var(--header-padding) var(--page-margin) 0;
+  background: var(--color-ground);
+  translate: 0 calc(var(--logo-gone) * (-100% - var(--header-fade)));
+  transition:
+    translate var(--time-show) var(--ease-out),
+    opacity var(--time-show) var(--ease-out);
+}
+html[data-kind="very-low"] .languages {
+  margin-top: 0;
+}
+
+/* The languages take room in the opening. The whole offer still has to stand
+   above the bar. */
+html[data-kind="very-low"] .opening-links {
+  margin-bottom: -6px;
 }
 
 /* ---- Call action: one on the screen at a time */
@@ -531,6 +725,18 @@ html[data-kind="very-low"] .stop {
   outline-offset: var(--focus-offset);
   box-shadow: 0 0 0 var(--focus-ground) var(--color-ground);
 }
+/* Inside the target, because logo and note stand close. Beside the name there
+   is room (`.language`), and the header is its ground already. */
+.language:focus-visible {
+  outline-offset: calc(var(--focus-width) * -1);
+  box-shadow: none;
+}
+/* The fade below the logo would cover the ring's upper side. */
+html[data-kind="very-low"]
+  .header:has(.language:focus-visible)
+  .header-logo::after {
+  content: none;
+}
 main :is(a, button) {
   scroll-margin-block: calc(var(--focus-safe-top) + var(--page-top))
     var(--focus-safe-bottom);
@@ -539,6 +745,14 @@ main :is(a, button) {
    the page when they take the focus. */
 .opening a {
   scroll-margin-bottom: min(var(--focus-safe-bottom), var(--text-bottom));
+}
+/* A margin around something fixed would move the page. */
+.bar .action {
+  scroll-margin: 0;
+}
+/* Only here do the languages scroll away. */
+html[data-kind="very-low"] .language {
+  scroll-margin-top: calc(var(--focus-safe-top) + var(--page-top));
 }
 .skip {
   position: fixed;
@@ -569,10 +783,13 @@ main :is(a, button) {
   .stop:hover {
     background: var(--color-surface-raised);
   }
+  .language:hover:not([aria-current]) {
+    text-decoration: underline var(--border-control);
+  }
 }
 
 @media (forced-colors: active) {
-  .header svg path {
+  .header-logo path {
     fill: CanvasText;
   }
   .text::before {

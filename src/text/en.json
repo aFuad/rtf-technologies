@@ -1,6 +1,8 @@
 {
   "description": "Four services, one company. Take a look and get in touch.",
   "skip": "Skip to content",
+  "languages": "Language",
+  "reviewNote": "English text is awaiting review by a fluent reader.",
   "action": {
     "contact": "Contact"
   },

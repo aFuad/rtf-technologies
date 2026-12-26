@@ -8,17 +8,28 @@
  */
 import { keepPlace, progressAt } from "../stops.js";
 import { isTall } from "../window-kind.js";
-import { isOwnComputer } from "./notice.js";
-import { pictureAt } from "./still.js";
+import { createNotice, isOwnComputer } from "./notice.js";
+import { createStills, pictureAt, picturesNear } from "./still.js";
 import { visibleSoFar, visibleTimeout } from "./visible-time.js";
 import { markWindowKind, smallWindowHeight } from "./window-size.js";
 
 /** A scene that is ready later than this, in visible time, is dropped. */
 const LOAD_LIMIT = 10_000;
+/** The 3D waits so long for the rest of the page, in ms, and no longer. */
+const BEGIN_AFTER = 3000;
 /** So long a key press meant for the stop control does not start the action. */
 const KEY_GUARD = 500;
-/** From here on nothing on the page follows the camera any more. */
+/**
+ * So long after resuming the picture stays, in ms. If the page was scrolled
+ * meanwhile, the scene first fades out where it was stopped (`journey.js`), and
+ * that nobody should see.
+ */
+const RESUME_AFTER = 200;
+/** From here on the opening's text follows the camera no more. */
 const LAST_FOLLOWED_POSITION = 0.15;
+/** Between these the logo row on phones is away (`base.css`, `ux-spec.md`). */
+const LOGO_LEAVES = 0.6;
+const LOGO_RETURNS = 4.3;
 
 export function startView() {
   const root = document.documentElement;
@@ -46,10 +57,14 @@ export function startView() {
   let stopped = false;
   let over = !long;
   let cancelLimit = () => {};
+  let showing; // the timer that shows the 3D after resuming
+  const notice = createNotice(measureAgain);
+  const stills = createStills(picture, onPicture);
 
   // ---- places, measured on loading and resizing, never while scrolling
 
   function measure() {
+    notice.fit(isTall(windowState.kind));
     const height = smallWindowHeight();
     const placeOf = (section) => {
       const box = section.getBoundingClientRect();
@@ -57,14 +72,15 @@ export function startView() {
     };
     const lengthOf = (name) =>
       parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
-    const top = lengthOf("--page-top");
+    const pageTop = lengthOf("--page-top");
     const label = document.createRange();
     label.selectNodeContents(openingAction);
     measured = {
       innerWidth,
       width: scene.clientWidth,
       height,
-      top,
+      pageTop,
+      noticeHeight: notice.height,
       sections: sections.map(placeOf),
       stops: stops.map(placeOf),
       // Scrolled so far, the header's fade reaches the label of the opening's
@@ -74,7 +90,7 @@ export function startView() {
         scrollY -
         header.firstElementChild.getBoundingClientRect().height -
         lengthOf("--header-fade") -
-        top,
+        pageTop,
     };
   }
 
@@ -83,11 +99,34 @@ export function startView() {
     return { progress: progressAt(windows, measured.stops), windows };
   }
 
-  function followCamera(position) {
-    const value = String(Math.min(position, LAST_FOLLOWED_POSITION));
-    if (openingText.style.getPropertyValue("--camera-position") !== value) {
-      openingText.style.setProperty("--camera-position", value);
+  /** Visible height of what stands above the page. */
+  function topNow() {
+    const { pageTop, noticeHeight } = measured;
+    return Math.max(pageTop, noticeHeight - Math.max(0, scrollY));
+  }
+
+  let lastTop;
+  /** The city's space begins under the Founder notice while that is in view. */
+  function followTop() {
+    const top = topNow();
+    if (top === lastTop) return;
+    lastTop = top;
+    if (top === measured.pageTop) picture.style.removeProperty("--city-top");
+    else picture.style.setProperty("--city-top", `${top}px`);
+    running?.viewChanged();
+  }
+
+  function setPosition(element, value) {
+    if (element.style.getPropertyValue("--camera-position") !== String(value)) {
+      element.style.setProperty("--camera-position", value);
     }
+  }
+
+  function followCamera(position) {
+    setPosition(openingText, Math.min(position, LAST_FOLLOWED_POSITION));
+    // Only the three states that make a difference there.
+    const logo = position <= LOGO_LEAVES ? 0 : position < LOGO_RETURNS ? 1 : 5;
+    setPosition(header, logo);
   }
 
   function update() {
@@ -100,15 +139,27 @@ export function startView() {
     openingAction.toggleAttribute("data-covered", inHeader);
 
     const { progress, windows: scrolled } = getScroll();
-    const shown = pictureAt({
-      long,
-      progress,
-      scrolled,
-      places: measured.stops,
-    });
-    if (picture.dataset.stop !== String(shown)) picture.dataset.stop = shown;
+    const places = measured.stops;
+    const covered = scene.hasAttribute("data-shown");
+    stills.show(
+      pictureAt({ long, progress, scrolled, places }),
+      !covered ? "seen" : stopped ? "covered" : "hidden",
+      picturesNear(scrolled, places),
+    );
     // With the 3D, also a frozen one, onCamera has the last word.
-    if (!scene.hasAttribute("data-shown")) followCamera(shown);
+    if (!covered) followCamera(stills.shown);
+    followTop();
+  }
+
+  /** Another still picture stands behind the page, or has arrived. */
+  function onPicture() {
+    if (stopped && stills.ready && scene.hasAttribute("data-shown")) {
+      // It takes over from the frozen 3D.
+      scene.removeAttribute("data-shown");
+      scene.toggleAttribute("data-leaving", true);
+      update();
+    }
+    if (!scene.hasAttribute("data-shown")) followCamera(stills.shown);
   }
 
   let waiting = false;
@@ -134,6 +185,7 @@ export function startView() {
     if (widthChanged || navigator.maxTouchPoints === 0) {
       windowState = markWindowKind();
     }
+    stills.setCameras(windowState.cameraSet);
     measure();
     const place = keepPlace(
       scrolled,
@@ -143,15 +195,15 @@ export function startView() {
     );
     scrollTo({ top: place * measured.height, behavior: "instant" });
     lastScroll = scrollY;
+    lastTop = undefined; // the scene has to hear of the new size in any case
     update();
-    running?.viewChanged();
   }
 
   // ---- the 3D
 
   function getView() {
-    const { width, height, top } = measured;
-    return { width, height, top, ...windowState };
+    const { width, height } = measured;
+    return { width, height, top: topNow(), ...windowState };
   }
 
   function whichLevel() {
@@ -175,8 +227,10 @@ export function startView() {
   }
 
   async function begin() {
+    if (over || stopped || running) return;
     try {
       await loadCode();
+      // Things may have changed meanwhile.
       if (over || stopped || running) return;
       running = window.RTFScene.start(scene.querySelector("canvas"), {
         level: whichLevel(),
@@ -206,10 +260,13 @@ export function startView() {
   }
 
   function show3d() {
+    clearTimeout(showing);
+    scene.removeAttribute("data-leaving");
     scene.toggleAttribute("data-shown", true);
     followCamera(cameraPosition);
     root.dataset.view = "3d";
     delete root.dataset.reason;
+    update();
   }
 
   function dropScene() {
@@ -227,13 +284,16 @@ export function startView() {
     if (over) return;
     over = true;
     cancelLimit();
+    clearTimeout(showing);
     const hadFocus = document.activeElement === stop;
     scene.removeAttribute("data-shown");
+    scene.removeAttribute("data-leaving");
     root.dataset.view = "still";
     root.dataset.reason = reason;
     if (hadFocus) focusAction();
     update();
     dropScene();
+    notice.tell({ reason });
   }
 
   /** The control is gone: focus goes on beside it, without starting a call. */
@@ -263,15 +323,20 @@ export function startView() {
     stop.toggleAttribute("data-stopped", stopped);
     if (stopped) {
       cancelLimit();
+      clearTimeout(showing);
       running?.pause();
       root.dataset.view = "still";
       root.dataset.reason = "stopped";
+      update();
       return;
     }
     delete root.dataset.reason;
     running?.resume();
-    if (ready) {
+    if (ready && scene.hasAttribute("data-shown")) {
       show3d();
+    } else if (ready) {
+      root.dataset.view = "3d";
+      showing = setTimeout(show3d, RESUME_AFTER);
     } else {
       limitLoading(LOAD_LIMIT);
       if (!running) begin();
@@ -280,9 +345,15 @@ export function startView() {
 
   // ---- start
 
+  // After the first paint, so that no picture makes the text wait.
+  const afterPaint = (next) => requestAnimationFrame(() => setTimeout(next));
+
+  let lastScroll = scrollY;
+  stills.setCameras(windowState.cameraSet);
   measure();
   update();
-  let lastScroll = scrollY;
+  if (!long) notice.tell({ reason: root.dataset.reason });
+  afterPaint(stills.allow);
   addEventListener(
     "scroll",
     () => {
@@ -295,18 +366,14 @@ export function startView() {
   addEventListener("resize", onResize);
   headerAction.addEventListener("blur", updateSoon);
   // The font may change line breaks, and the status line sets --page-top.
-  const measureAgain = () => {
-    const { width, height, top } = measured;
+  function measureAgain() {
+    const { width, height } = measured;
     measure();
-    update();
-    if (
-      measured.width !== width ||
-      measured.height !== height ||
-      measured.top !== top
-    ) {
-      running?.viewChanged();
+    if (measured.width !== width || measured.height !== height) {
+      lastTop = undefined;
     }
-  };
+    update();
+  }
   document.fonts.ready.then(measureAgain);
   new MutationObserver(measureAgain).observe(root, {
     attributes: true,
@@ -324,8 +391,12 @@ export function startView() {
     performance.getEntriesByType("visibility-state"),
   );
   limitLoading(LOAD_LIMIT - visible);
-  // After the page has loaded and been painted, so that the text never waits.
-  const beginSoon = () => requestAnimationFrame(() => setTimeout(begin));
-  if (document.readyState === "complete") beginSoon();
-  else addEventListener("load", beginSoon, { once: true });
+  // The load event also waits for the opening's picture, which may never come.
+  const beginSoon = () => afterPaint(begin);
+  if (document.readyState === "complete") {
+    beginSoon();
+  } else {
+    addEventListener("load", beginSoon, { once: true });
+    afterPaint(() => setTimeout(begin, BEGIN_AFTER));
+  }
 }
