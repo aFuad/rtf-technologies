@@ -1,0 +1,39 @@
+/**
+ * Every scene colour, in linear RGB: the table in `ux-spec.md`, "Scene
+ * colours". Page colours are tokens in `styles/base.css` and never mix with
+ * these.
+ */
+export const PALETTE = {
+  ground: [0.003, 0.003, 0.0036],
+  roof: [0.03, 0.0215, 0.0125],
+  roofEdge: [1, 0.7, 0.33],
+  wall: [0.01, 0.0095, 0.01],
+  windowWarm: [1, 0.52, 0.18],
+  windowPale: [1, 0.74, 0.4],
+  street: [1, 0.55, 0.2],
+  road: [0.0075, 0.0068, 0.0068],
+  lane: [1, 0.74, 0.4],
+  headlight: [1, 0.86, 0.62],
+  taillight: [1, 0.36, 0.08],
+  haze: [0.021, 0.0118, 0.005],
+  skyHigh: [0.0032, 0.0032, 0.005],
+  skyGlow: [1, 0.56, 0.21],
+  gold: [0.8, 0.52, 0.21],
+  goldLight: [1, 0.8, 0.48],
+  ivory: [0.92, 0.83, 0.66],
+  ink: [0.03, 0.022, 0.014],
+};
+
+/** Colours of the one picture on the places (`places/atlas.js`), for a canvas. */
+export const PICTURE = {
+  ink: "#17110A",
+  paper: "#EBD9B4",
+  paperLight: "#F7ECD2",
+  accent: "#D79A3A",
+  text: "#8A5A20",
+  field: "#4A3216",
+  dusk: "#5B3913",
+  dawn: "#E2A544",
+  hill: "#3A240D",
+  notch: "#000",
+};

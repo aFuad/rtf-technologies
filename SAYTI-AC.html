@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RTF Technologies</title>
+  <style>
+    :root { color-scheme: dark; font: 1.125rem/1.55 system-ui, sans-serif; }
+    body { max-width: 34rem; margin: 0 auto; padding: 2rem 1rem; }
+    li { margin-block: 0.75rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="opening"><a href="site/index.html">Saytı aç</a></p>
+    <div id="not-found" hidden>
+      <h1>Əvvəlcə qovluğu ZIP-dən çıxarın</h1>
+      <p>Bu fayl saytı tapmadı. Çox güman ki, onu ZIP-in içindən açmısınız və ya qovluqdan ayrı köçürmüsünüz.</p>
+      <ol>
+        <li>Bu səhifəni bağlayın.</li>
+        <li>ZIP faylına sağ düymə ilə klikləyin və "Extract All" seçin.</li>
+        <li>Yeni qovluqda SAYTI-AC.html faylına iki dəfə klikləyin.</li>
+      </ol>
+    </div>
+  </main>
+  <script>
+    // A page opened from a folder may not ask whether a file exists, but it may
+    // show a picture. So a picture of the site tells whether the site is there.
+    const picture = new Image();
+    picture.onload = () => location.replace("site/index.html");
+    picture.onerror = () => {
+      document.getElementById("opening").hidden = true;
+      document.getElementById("not-found").hidden = false;
+      document.title = "Əvvəlcə qovluğu ZIP-dən çıxarın";
+    };
+    picture.src = "site/assets/rtf-icon.svg";
+  </script>
+</body>
+</html>

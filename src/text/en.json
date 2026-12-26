@@ -1,0 +1,51 @@
+{
+  "description": "Four services, one company. Take a look and get in touch.",
+  "skip": "Skip to content",
+  "action": {
+    "contact": "Contact"
+  },
+  "motion": {
+    "stop": "Stop motion",
+    "resume": "Resume motion"
+  },
+  "opening": {
+    "offer": "Websites, apps, AI, design and IT support from one company",
+    "services": "Services"
+  },
+  "services": {
+    "title": "Services",
+    "web": {
+      "title": "Websites and mobile apps",
+      "text": "For any business whose customers are online. We build company websites, online shops and mobile apps. They work well on a phone and a computer, and show what you offer and how to reach you."
+    }
+  },
+  "contact": {
+    "title": "Contact us",
+    "rows": [
+      {
+        "label": "Phone",
+        "placeholder": "Number to be added"
+      },
+      {
+        "label": "WhatsApp",
+        "placeholder": "Number to be added"
+      },
+      {
+        "label": "Email",
+        "placeholder": "Email to be added"
+      },
+      {
+        "label": "Social media",
+        "placeholder": "Links to be added"
+      },
+      {
+        "label": "Address",
+        "placeholder": "Address to be added"
+      },
+      {
+        "label": "Opening hours",
+        "placeholder": "Hours to be added"
+      }
+    ]
+  }
+}

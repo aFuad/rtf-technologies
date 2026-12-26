@@ -1,0 +1,15 @@
+.services .text p {
+  margin-top: var(--space-4);
+}
+html[data-kind="low"] .services .text p {
+  margin-top: var(--space-2);
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .services .text p {
+  margin-top: 10px;
+}
+
+/* Short phones: the picture keeps the upper part, the text grows downwards. */
+html:is([data-kind="short"], [data-kind="very-low"]) .services .section {
+  justify-content: flex-start;
+  padding-top: 57svh;
+}

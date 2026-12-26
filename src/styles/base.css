@@ -1,0 +1,581 @@
+/* Names and values: design/design-system.md. Movement: design/motion.md. */
+
+@font-face {
+  font-family: "Geologica";
+  src: url("fonts/geologica.woff2") format("woff2");
+  font-weight: 350 650;
+  font-display: swap;
+}
+/* Keeps lines nearly the same length while the font loads. */
+@font-face {
+  font-family: "Geologica Fallback";
+  src: local("Arial");
+  font-weight: 100 599;
+  size-adjust: 106%;
+  ascent-override: 92%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Geologica Fallback";
+  src: local("Arial Bold");
+  font-weight: 600 900;
+  size-adjust: 103.5%;
+  ascent-override: 94%;
+  descent-override: 26.5%;
+  line-gap-override: 0%;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Colour */
+  --color-ground: #070708; /* page, and behind all text */
+  --color-text: #f4f1ea; /* all text, icons, edges of quiet controls */
+  --color-action: #e0bc74; /* the filled button; left edge of the notice */
+  --color-action-hover: #ebd09a; /* new */
+  --color-action-pressed: #cfa95e; /* new */
+  --color-text-on-action: #14110a;
+  --color-surface-raised: #1c1913; /* notice; quiet button under the pointer */
+  --color-logo: #ffffff; /* logo in the header and share picture (BR-17) */
+  --color-mark-placeholder: #4a3818; /* the mark's outline before the first picture */
+  --color-focus: #ffffff;
+
+  /* Type */
+  --font-family: "Geologica", "Geologica Fallback", system-ui, sans-serif;
+  --text-size-heading: clamp(1.75rem, 3vw, 2.875rem); /* 28 to 46 px */
+  --text-size-number: clamp(
+    2rem,
+    3.9vw,
+    2.5rem
+  ); /* 32 to 40: phone number in contact */
+  --text-size-body: 1.125rem; /* 18 */
+  --text-size-action: 1.0625rem; /* 17 */
+  --text-size-control: 1rem; /* 16: languages, stop control, header action, notice */
+  --text-size-small: 0.9375rem; /* 15: number under "Call" */
+  --text-size-note: 0.9375rem; /* 15: review note */
+  --text-size-status: 0.8125rem; /* 13: status line of the phone test, never for visitors */
+  --line-height-heading: 1.12;
+  --line-height-control: 1.2;
+  --line-height-note: 1.45;
+  --line-height-body: 1.55;
+  --font-weight-body: 350;
+  --font-weight-strong: 600; /* buttons, current language, first line of the notice */
+  --font-weight-heading: 650; /* headings, phone number */
+  --letter-spacing-heading: -0.02em;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --page-margin: 5.5vw;
+  --text-width: min(33vw, 480px); /* contact: min(40vw, 480px) */
+  --label-width: max-content; /* label column in contact */
+  --action-width: auto; /* the widest the phone bar's button gets */
+  --text-bottom: 64px; /* from the window's lower edge to the text */
+
+  /* Shape and size */
+  --radius-control: 4px; /* the only radius */
+  --border-control: 1px; /* quiet controls, underlines */
+  --border-current: 2px; /* current language; underline under the pointer */
+  --border-notice: 4px;
+  --target-min: 44px;
+  --target-action: 52px;
+  --logo-height: 50px;
+
+  /* Layers */
+  --layer-picture: 0; /* still picture; the mark's outline lies in the same place */
+  --layer-scene: 1; /* canvas */
+  --layer-page: 2; /* text */
+  --layer-fixed: 3; /* header, action bar, stop control */
+  --layer-skip: 4; /* skip link, Founder notice */
+
+  /* Text's own ground */
+  --ground-line: rgb(7 7 8 / 0.93); /* behind single lines: opening on phones */
+  --ground-text: radial-gradient(
+    closest-side,
+    rgb(7 7 8 / 0.96) 52%,
+    rgb(7 7 8 / 0.72) 70%,
+    rgb(7 7 8 / 0.25) 87%,
+    rgb(7 7 8 / 0)
+  );
+  --ground-text-reach: -190px -210px -230px -260px; /* inset around the text block */
+  --ground-line-edge: 26px; /* soft edge behind single lines: opening on phones */
+  --header-fade: 24px;
+  --page-top: 0px; /* height of the phone test's status line; set only by it */
+
+  /* Focus */
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --focus-ground: 8px; /* dark ring under and around the white one */
+  --focus-safe-top: 140px;
+  --focus-safe-bottom: 96px;
+
+  /* Header: least height and space above the logo, without languages (trial) */
+  --header-height: 80px;
+  --header-padding: 16px;
+
+  /* Movement */
+  --time-press: 80ms;
+  --time-quick: 100ms;
+  --time-hover: 120ms;
+  --time-show: 160ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-even: linear;
+  --press-scale: 0.985;
+  --arrow-nudge: 3px;
+  --picture-in: 250ms;
+  --picture-change: 200ms;
+  --scene-in: 400ms;
+}
+
+/* The order counts, and every selector starts with html (design-system.md). */
+html[data-kind="low"] {
+  --text-size-heading: 1.4375rem;
+  --text-size-number: 1.75rem;
+  --text-size-body: 1rem;
+  --line-height-body: 1.45;
+  --text-width: 37vw;
+  --text-bottom: 22px;
+  --logo-height: 40px;
+  --target-action: 44px;
+  --focus-safe-top: 112px;
+  --focus-safe-bottom: 72px;
+  --header-height: 54px;
+  --header-padding: 8px;
+}
+@media (max-width: 899.98px) {
+  html:is([data-kind="desktop"], [data-kind="low"]) {
+    --text-size-heading: 1.4375rem;
+    --text-size-number: 1.75rem;
+    --text-size-body: 1rem;
+    --page-margin: 16px;
+    --text-width: 46vw;
+    --label-width: 5.5rem;
+  }
+}
+html:not([data-kind="desktop"], [data-kind="low"]) {
+  --text-size-heading: 1.6875rem;
+  --text-size-number: 1.75rem;
+  --text-size-body: 1rem;
+  --text-size-note: 0.875rem;
+  --page-margin: 16px;
+  --text-width: 100%;
+  --label-width: 5.5rem;
+  --action-width: 100%;
+  --text-bottom: 104px;
+  --logo-height: 38px;
+  --ground-text: linear-gradient(
+    rgb(7 7 8 / 0),
+    rgb(7 7 8 / 0.93) 84px,
+    rgb(7 7 8 / 0.97) calc(100% - 84px),
+    rgb(7 7 8 / 0)
+  );
+  --ground-text-reach: -84px 0;
+  --header-fade: 16px;
+  --focus-safe-top: 112px;
+  --focus-safe-bottom: calc(100px + env(safe-area-inset-bottom));
+  --header-height: 60px;
+  --header-padding: 14px;
+}
+@media (min-width: 700px) {
+  html:not([data-kind="desktop"], [data-kind="low"]) {
+    --text-width: 560px;
+    --label-width: max-content;
+    --action-width: 480px;
+  }
+}
+html:is([data-kind="short"], [data-kind="very-low"]) {
+  --ground-text: linear-gradient(
+    rgb(7 7 8 / 0),
+    rgb(7 7 8 / 0.93) 24px,
+    rgb(7 7 8 / 0.97) calc(100% - 84px),
+    rgb(7 7 8 / 0)
+  );
+  --ground-text-reach: -24px 0 -84px;
+}
+html[data-kind="very-low"] {
+  --text-size-heading: 1.25rem;
+  --text-bottom: 76px;
+  --logo-height: 34px;
+  --target-action: 44px;
+  --header-fade: 8px;
+  --focus-safe-top: 56px;
+  --focus-safe-bottom: calc(68px + env(safe-area-inset-bottom));
+  --header-height: 44px;
+  --header-padding: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root {
+    --time-press: 0s;
+    --time-quick: 0s;
+    --time-hover: 0s;
+    --time-show: 0s;
+    --press-scale: 1;
+    --arrow-nudge: 0px;
+    --picture-in: 0s;
+    --picture-change: 0s;
+    --scene-in: 0s;
+  }
+}
+
+/* ---- The page */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--color-ground);
+  color: var(--color-text);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* Not on html: the root keeps the browser's own size, on which every rem rests. */
+body {
+  font: var(--font-weight-body) var(--text-size-body) / var(--line-height-body)
+    var(--font-family);
+}
+body,
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.for-screen-readers {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Sections: text low in the window, the picture free above or beside it */
+
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  padding-block: calc(
+      var(--page-top) + var(--header-height) + var(--header-fade)
+    )
+    var(--text-bottom);
+  overflow-x: clip;
+}
+.text {
+  position: relative;
+  z-index: var(--layer-page);
+  isolation: isolate;
+  width: var(--text-width);
+  margin-inline: var(--page-margin);
+}
+.text::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: var(--ground-text-reach);
+  background: var(--ground-text);
+}
+/* On phones the ground reaches across the whole window. */
+html:not([data-kind="desktop"], [data-kind="low"]) .text {
+  width: auto;
+  margin-inline: 0;
+  padding-inline: var(--page-margin);
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .text > * {
+  max-width: var(--text-width);
+}
+.title,
+.offer {
+  font-size: var(--text-size-heading);
+  font-weight: var(--font-weight-heading);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--letter-spacing-heading);
+  text-wrap: balance;
+}
+/* Titles take the focus after a jump, but they are no controls. */
+.title:focus {
+  outline: none;
+}
+
+/* ---- Header */
+
+/* No height of its own, so that the opening begins at the top of the window. */
+.header {
+  position: sticky;
+  z-index: var(--layer-fixed);
+  top: var(--page-top);
+  height: 0;
+}
+.header-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: var(--header-height);
+  padding: var(--header-padding) var(--page-margin) 0;
+  background: var(--color-ground);
+}
+.header-row::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--header-fade);
+  background: linear-gradient(var(--color-ground), rgb(7 7 8 / 0));
+  pointer-events: none;
+}
+.header svg {
+  flex: none;
+  width: auto;
+  height: var(--logo-height);
+}
+.header svg path {
+  fill: var(--color-logo);
+}
+
+/* ---- Call action: one on the screen at a time */
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-action);
+  padding-inline: 26px;
+  border: 1px solid transparent; /* visible in high-contrast mode */
+  border-radius: var(--radius-control);
+  background: var(--color-action);
+  color: var(--color-text-on-action);
+  font-size: var(--text-size-action);
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-height-control);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--time-quick) var(--ease-out),
+    scale var(--time-press) var(--ease-out);
+}
+.action:active {
+  background: var(--color-action-pressed);
+  scale: var(--press-scale);
+}
+.header .action {
+  visibility: hidden;
+  min-height: var(--target-min);
+  padding-inline: 18px;
+  font-size: var(--text-size-control);
+  opacity: 0;
+  transition:
+    background-color var(--time-quick) var(--ease-out),
+    scale var(--time-press) var(--ease-out),
+    opacity var(--time-quick) var(--ease-out),
+    visibility 0s var(--time-quick);
+}
+.header[data-action] .action {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    background-color var(--time-quick) var(--ease-out),
+    scale var(--time-press) var(--ease-out),
+    opacity var(--time-show) var(--ease-out);
+}
+/* The header's action has taken over. With the focus it stays a little longer. */
+.opening .action[data-covered]:not(:focus) {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--time-quick) var(--ease-out),
+    visibility 0s var(--time-quick);
+}
+html:is([data-kind="desktop"], [data-kind="low"]) .bar,
+html:not([data-kind="desktop"], [data-kind="low"])
+  :is(.header, .opening)
+  .action {
+  display: none;
+}
+.bar {
+  --side: max(var(--page-margin), env(safe-area-inset-left));
+  position: fixed;
+  z-index: var(--layer-fixed);
+  inset: auto 0 0;
+  padding: 0 max(var(--page-margin), env(safe-area-inset-right))
+    calc(var(--page-margin) + env(safe-area-inset-bottom)) var(--side);
+  background: var(--color-ground);
+}
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 18px;
+  background: linear-gradient(rgb(7 7 8 / 0), var(--color-ground));
+  pointer-events: none;
+}
+.bar .action {
+  position: relative; /* above the fade, which would cover the focus ring */
+  display: flex;
+  max-width: var(--action-width);
+}
+
+/* ---- Stop control: only while the 3D runs, loads or is stopped */
+
+.stop {
+  position: fixed;
+  z-index: var(--layer-fixed);
+  right: var(--page-margin);
+  bottom: var(--space-8);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  padding: 0 14px;
+  border: var(--border-control) solid var(--color-text);
+  border-radius: var(--radius-control);
+  background: var(--color-ground);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-size-control);
+  line-height: var(--line-height-control);
+  cursor: pointer;
+  transition: background-color var(--time-hover) var(--ease-out);
+}
+html[data-length="long"]:is(:not([data-reason]), [data-reason="stopped"])
+  .stop {
+  display: flex;
+}
+.stop:active {
+  background: var(--color-surface-raised);
+}
+.stop-icon {
+  display: none;
+  width: 16px;
+  height: 20px;
+  fill: currentColor;
+}
+.stop:not([data-stopped]) .icon-play,
+.stop[data-stopped] .icon-pause {
+  display: none;
+}
+html[data-kind="low"] .stop {
+  bottom: 14px;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .stop {
+  right: max(var(--page-margin), env(safe-area-inset-right));
+  bottom: calc(var(--page-margin) + env(safe-area-inset-bottom));
+  width: var(--target-action);
+  height: var(--target-action);
+  padding: 0;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .stop-icon {
+  display: block;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .stop-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Room for the control beside the action. */
+html[data-length="long"]:not([data-kind="desktop"], [data-kind="low"]):is(
+    :not([data-reason]),
+    [data-reason="stopped"]
+  )
+  .bar
+  .action {
+  max-width: min(
+    var(--action-width),
+    calc(100% - var(--target-action) - var(--space-3))
+  );
+}
+@media (min-width: 700px) {
+  html:not([data-kind="desktop"], [data-kind="low"]) .stop {
+    right: auto;
+    left: calc(
+      max(var(--page-margin), env(safe-area-inset-left)) + var(--action-width) +
+        var(--space-3)
+    );
+  }
+}
+html[data-kind="very-low"] :is(.bar, .stop) {
+  --bar-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+}
+html[data-kind="very-low"] .bar {
+  padding-block: var(--space-2) var(--bar-bottom);
+}
+html[data-kind="very-low"] .bar::before {
+  height: var(--space-2);
+}
+html[data-kind="very-low"] .stop {
+  bottom: var(--bar-bottom);
+}
+
+/* ---- Links and focus */
+
+:is(a, button):focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+  box-shadow: 0 0 0 var(--focus-ground) var(--color-ground);
+}
+main :is(a, button) {
+  scroll-margin-block: calc(var(--focus-safe-top) + var(--page-top))
+    var(--focus-safe-bottom);
+}
+/* These stand lower than the safe distance. Fully in view, they must not move
+   the page when they take the focus. */
+.opening a {
+  scroll-margin-bottom: min(var(--focus-safe-bottom), var(--text-bottom));
+}
+.skip {
+  position: fixed;
+  z-index: var(--layer-skip);
+  top: calc(var(--page-top) + var(--space-3));
+  left: var(--page-margin);
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 14px;
+  border: var(--border-control) solid var(--color-text);
+  border-radius: var(--radius-control);
+  background: var(--color-ground);
+  color: var(--color-text);
+  font-size: var(--text-size-control);
+  text-decoration: none;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .action:hover:not(:active) {
+    background: var(--color-action-hover);
+    transition-duration: var(--time-hover), var(--time-press);
+  }
+  .stop:hover {
+    background: var(--color-surface-raised);
+  }
+}
+
+@media (forced-colors: active) {
+  .header svg path {
+    fill: CanvasText;
+  }
+  .text::before {
+    background: Canvas;
+  }
+}

@@ -1,0 +1,186 @@
+/* ---- What stands behind the page. Task S3 adds the still pictures. */
+
+.scene,
+.picture {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The scene may change the canvas itself, for its fades; the page only this. */
+.scene {
+  z-index: var(--layer-scene);
+  visibility: hidden;
+  opacity: 0;
+}
+.scene[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--scene-in) var(--ease-even);
+}
+.scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.picture {
+  z-index: var(--layer-picture);
+  container-type: inline-size;
+}
+/* Hidden as soon as the canvas covers it, so that a fade shows plain ground. */
+.scene[data-shown] + .picture {
+  visibility: hidden;
+  transition: visibility 0s var(--scene-in);
+}
+/* Without scripts nothing would take it away again behind the services. */
+html:not([data-view]) .picture {
+  position: absolute;
+}
+
+/* The mark, seen from the opening's camera. The build adds one path for each
+   camera, and --shift-x, --shift-y and --framed-as for each camera set. */
+.outline {
+  --city-height: calc(100svh - var(--page-top));
+  --size: var(--city-height);
+  position: absolute;
+  top: calc(
+    var(--page-top) + var(--city-height) * (0.5 - var(--shift-y)) -
+      var(--size) / 2
+  );
+  left: calc(50% - var(--shift-x) * 100%);
+  width: var(--size);
+  height: var(--size);
+  overflow: visible;
+  fill: var(--color-mark-placeholder);
+  translate: -50%;
+  transition: opacity var(--picture-change) var(--ease-even);
+}
+/* 100cqw and not 100vw, which counts a visible scrollbar and the 3D does not. */
+html[data-nearly-square] .outline {
+  --size: min(100cqw / var(--framed-as), var(--city-height));
+}
+.outline path {
+  display: none;
+}
+.picture:not([data-stop="0"], :not([data-stop])) .outline {
+  opacity: 0;
+}
+
+/* ---- Opening */
+
+.opening-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) 34px;
+  margin-top: 28px;
+}
+html[data-kind="low"] .opening-links {
+  gap: var(--space-2) 34px;
+  margin-top: 14px;
+}
+.more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--color-text);
+  font-size: var(--text-size-action);
+  line-height: var(--line-height-control);
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* One line under word and arrow, which stays while the arrow moves. */
+.more-line {
+  padding-block: 4px;
+  border-bottom: var(--border-control) solid;
+}
+.more:active .more-line {
+  padding-bottom: 3px;
+  border-bottom-width: var(--border-current);
+}
+.arrow {
+  display: inline-block;
+  transition: translate var(--time-show) var(--ease-out);
+}
+@media (hover: hover) {
+  .more:hover .more-line {
+    padding-bottom: 3px;
+    border-bottom-width: var(--border-current);
+  }
+  .more:hover .arrow {
+    translate: 0 var(--arrow-nudge);
+  }
+}
+@media (max-width: 899.98px) {
+  html[data-kind="desktop"] .opening {
+    --text-width: 38vw;
+  }
+}
+
+/* While the camera rests above the city, the text's ground would shade the R. */
+html[data-view] .opening .text {
+  --camera-position: 0;
+}
+html:is([data-kind="desktop"], [data-kind="low"]) .opening .text::before {
+  opacity: calc((var(--camera-position) - 0.05) / 0.1);
+}
+
+/* Phones: only the lines have a ground, so that the R stays visible. */
+html:not([data-kind="desktop"], [data-kind="low"]) .opening .text {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .opening .text::before {
+  content: none;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .opening-links {
+  align-self: flex-end;
+  margin-top: 0;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) :is(.offer, .more) {
+  position: relative;
+  isolation: isolate;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .offer {
+  width: fit-content;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) :is(.offer, .more)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--ground-line-edge) * -1);
+  background: var(--ground-line);
+  mask:
+    linear-gradient(
+      transparent,
+      #000 var(--ground-line-edge) calc(100% - var(--ground-line-edge)),
+      transparent
+    ),
+    linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--ground-line-edge) calc(100% - var(--ground-line-edge)),
+      transparent
+    );
+  mask-composite: intersect;
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .more::before {
+  inset: -14px calc(var(--ground-line-edge) * -1);
+}
+html:is([data-kind="short"], [data-kind="very-low"]) .opening {
+  --text-bottom: 102px;
+}
+html[data-kind="short"] .opening {
+  --text-size-heading: 1.4375rem;
+}
+html[data-kind="very-low"] .opening {
+  --text-bottom: 76px;
+}
+@media (forced-colors: active) {
+  :is(.offer, .more)::before {
+    background: Canvas;
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "road-to-future",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RTF Technologies website",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --watch",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test \"tests/unit/**/*.test.js\"",
+    "test:browser": "playwright test --pass-with-no-tests",
+    "still": "node tools/still.mjs",
+    "flicker": "node tools/flicker.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "sharp": "0.35.6",
+    "three": "0.188.0"
+  }
+}

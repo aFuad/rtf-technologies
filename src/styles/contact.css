@@ -1,0 +1,46 @@
+/* The trial ends here: the city's path stops at the web place, so this section
+   covers it. Its upper edge is soft and rests behind the header. Task F1 gives
+   it the gold logo and the real details. */
+.contact {
+  z-index: var(--layer-page);
+  background: linear-gradient(
+    rgb(7 7 8 / 0),
+    var(--color-ground)
+      calc(var(--page-top) + var(--header-height) + var(--header-fade))
+  );
+}
+/* It is its own ground. A second one would shade the end of the web text. */
+.contact .text::before {
+  content: none;
+}
+html[data-kind="desktop"] .contact {
+  --text-width: min(40vw, 480px);
+}
+@media (max-width: 899.98px) {
+  html[data-kind="desktop"] .contact {
+    --text-width: 46vw;
+  }
+}
+.contact dl {
+  display: grid;
+  grid-template-columns: var(--label-width) minmax(0, 1fr);
+  column-gap: 26px;
+  margin-top: var(--space-4);
+}
+html:not([data-kind="desktop"]) .contact dl {
+  column-gap: 18px;
+}
+html[data-kind="low"] .contact dl {
+  margin-top: var(--space-2);
+}
+html:not([data-kind="desktop"], [data-kind="low"]) .contact dl {
+  margin-top: 10px;
+}
+.contact :is(dt, dd) {
+  min-height: 32px;
+  padding-block: var(--space-1);
+  line-height: 24px;
+}
+.contact dd {
+  overflow-wrap: anywhere;
+}

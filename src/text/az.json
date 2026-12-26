@@ -1,0 +1,51 @@
+{
+  "description": "Dörd xidmət, bir şirkət. Baxın və bizimlə əlaqə saxlayın.",
+  "skip": "Məzmuna keç",
+  "action": {
+    "contact": "Əlaqə"
+  },
+  "motion": {
+    "stop": "Hərəkəti dayandır",
+    "resume": "Hərəkəti davam etdir"
+  },
+  "opening": {
+    "offer": "Sayt, mobil tətbiq, süni intellekt, dizayn və İT dəstək bir şirkətdən",
+    "services": "Xidmətlər"
+  },
+  "services": {
+    "title": "Xidmətlər",
+    "web": {
+      "title": "Sayt və mobil tətbiq",
+      "text": "Müştərisi internetdə olan hər biznes üçün. Şirkət saytı, onlayn mağaza və ya mobil tətbiq hazırlayırıq. Onlar telefonda da, kompüterdə də rahat işləyir, nə təklif etdiyinizi və sizinlə necə əlaqə saxlamağı göstərir."
+    }
+  },
+  "contact": {
+    "title": "Bizimlə əlaqə",
+    "rows": [
+      {
+        "label": "Telefon",
+        "placeholder": "Nömrə əlavə olunacaq"
+      },
+      {
+        "label": "WhatsApp",
+        "placeholder": "Nömrə əlavə olunacaq"
+      },
+      {
+        "label": "E-poçt",
+        "placeholder": "E-poçt əlavə olunacaq"
+      },
+      {
+        "label": "Sosial şəbəkələr",
+        "placeholder": "Keçidlər əlavə olunacaq"
+      },
+      {
+        "label": "Ünvan",
+        "placeholder": "Ünvan əlavə olunacaq"
+      },
+      {
+        "label": "İş saatları",
+        "placeholder": "İş saatları əlavə olunacaq"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+# Notepad and cmd.exe need Windows line endings. The tools rely on LF everywhere else.
+* text=auto eol=lf
+*.cmd text eol=crlf
+OXU-MENI.txt text eol=crlf
+*.woff2 binary
+*.ico binary
+*.avif binary
+*.png binary

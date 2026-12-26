@@ -1,0 +1,190 @@
+﻿RTF Technologies saytı: sınaq
+=============================
+
+Tələsirsinizsə: SAYTI-AC.html faylına iki dəfə klikləyin.
+
+
+1. BAŞLAMAZDAN ƏVVƏL
+--------------------
+
+Bu, hazır sayt deyil. Bu, birinci hissədir: loqonuzdan yaranan 3D şəhər,
+şəhərə eniş və birinci xidmət. Bilmək istəyirik ki, hərəkət sizin
+kompüterinizdə və telefonunuzda axıcıdırmı.
+
+Hələ yoxdur, sonra olacaq:
+- ingilis və rus dilləri;
+- digər üç xidmət. Şəhərdəki dörd yerdən üçü hələ qurulmayıb, ona görə
+  eniş gördüyünüz şəkillərdən daha boş görünür;
+- 3D işləməyəndə göstəriləcək şəkillər və kompüterdəki izahlar;
+- telefon, e-poçt və digər əlaqə məlumatları.
+
+Bunlar xəta deyil, belə nəzərdə tutulub:
+- əlaqə hissəsində "Nömrə əlavə olunacaq" kimi sətirlər;
+- əlaqə hissəsinin sadə görünüşü, qızılı loqosuz;
+- PARAMETRLERI-DEYIS.cmd faylının hələ işləməməsi.
+
+
+2. KOMPÜTERDƏ AÇMAQ
+-------------------
+
+Heç nə quraşdırmaq lazım deyil, internet də lazım deyil.
+
+1. ZIP faylına sağ düymə ilə klikləyin, "Extract All" seçin.
+   ZIP-in içindən açsanız, sayt işləməyəcək.
+2. Yeni qovluqda SAYTI-AC.html faylına iki dəfə klikləyin.
+3. Sayt brauzerdə açılır. Səhifəni aşağı sürüşdürün.
+
+Qovluğu istədiyiniz yerə köçürə bilərsiniz, amma həmişə bütöv.
+
+Başınız gicəllənsə, "Hərəkəti dayandır" düyməsini basın.
+
+
+3. ŞƏHƏR ƏVƏZİNƏ YALNIZ LOQONUN XƏTTİ GÖRÜNÜRSƏ
+-----------------------------------------------
+
+Sınaq xarab deyil. Bu kompüterdə 3D başlamayıb. Belə edin:
+
+Addım 1. Windows animasiyalarını yandırın.
+   (Başgicəllənməyə görə söndürmüsünüzsə, dəyişməyin.)
+   Windows 11: Settings > Accessibility > Visual effects >
+               "Animation effects" yandırılsın.
+   Windows 10: Settings > Ease of Access > Display >
+               "Show animations in Windows" yandırılsın.
+   Sonra saytın səhifəsini yeniləyin (F5).
+
+Addım 2. Brauzerdə qrafik sürətləndirməni yandırın.
+   Chrome: ünvan sətrində chrome://settings/system yazın.
+   Edge:   ünvan sətrində edge://settings/system yazın.
+   "Use graphics acceleration when available" yandırılsın. Köhnə
+   versiyada "graphics" əvəzinə "hardware" yazıla bilər.
+   Brauzeri bağlayıb yenidən açın.
+
+Addım 3. Yenə alınmasa, səbəbi öyrənin.
+   Node.js quraşdırın (4-cü hissə), TELEFONDA-BAX.cmd faylını açın və
+   qara pəncərədəki ünvanı bu kompüterin öz brauzerində yazın.
+   Bunu yalnız öz Wi-Fi şəbəkənizdə edin, kafedə yox. Kompüter heç bir
+   şəbəkəyə qoşulmayıbsa da olar: sayt onda yalnız onun özündə açılır.
+   Səhifənin yuxarısındakı yoxlama sətrində səbəb yazılır.
+   Onun şəklini bizə göndərin.
+   Orada "hərəkət telefonda azaldılıb" yazılıbsa, kompüterdə bu,
+   Windows animasiyaları deməkdir: Addım 1-ə qayıdın.
+
+
+4. NODE.JS QURAŞDIRMAQ (BİR DƏFƏ)
+---------------------------------
+
+Bu, yalnız TELEFONDA-BAX.cmd və LOCALHOST.cmd üçün lazımdır.
+Node.js pulsuz proqramdır.
+
+1. Brauzerdə https://nodejs.org ünvanını açın.
+2. "LTS" yazılmış versiyanı Windows üçün yükləyin.
+   Seçim olsa, "Windows Installer (.msi)" seçin.
+3. Yüklənən faylı açın. Heç nəyi dəyişmədən "Next" basın, sonra
+   "Install", sonda "Finish". Windows icazə və ya parol istəyə bilər.
+   Əlavə alətlər ("Tools for Native Modules") lazım deyil.
+
+Bundan sonra internet lazım deyil.
+
+Windows .cmd faylını açmağa qoymursa, əvvəlcə yoxlayın: ZIP-i sizə biz,
+həmişə yazışdığımız yerdən göndərmişik? ZIP başqa yerdən və ya
+gözləmədən gəlibsə, heç nə açmayın, əvvəlcə bizdən soruşun.
+ZIP bizdəndirsə:
+- "Windows protected your PC" yazılsa: "More info", sonra "Run anyway".
+- "Open File - Security Warning" yazılsa: "Run".
+- Belə düymə yoxdursa: .cmd faylına sağ düymə ilə klikləyin,
+  "Properties" seçin, aşağıda "Unblock" işarələyin, "OK" basın.
+  Kömək etməsə, Windows-un qorumasını söndürməyin, bizə yazın.
+
+
+5. TELEFONDA BAXMAQ
+-------------------
+
+Yalnız evdəki və ya ofisdəki öz Wi-Fi şəbəkənizdə edin, kafedə yox.
+Pəncərə açıq olanda həmin Wi-Fi-dakı hər kəs ünvanı yazıb sayta
+baxa bilər. Kompüterinizdəki başqa fayllar görünmür.
+
+1. Node.js quraşdırılmış olmalıdır (4-cü hissə).
+2. Telefonu və kompüteri eyni Wi-Fi-a qoşun. "Guest" (qonaq)
+   şəbəkəsi olmasın.
+3. Kompüterdə bu şəbəkəni "Private" (özəl) edin. Windows yeni Wi-Fi-ı
+   çox vaxt "Public" sayır, onda telefon sayta baxa bilmir.
+   Windows 11: Settings > Network & internet > Wi-Fi > şəbəkənizin
+               "properties" bölməsi > "Private network".
+   Windows 10: Settings > Network & Internet > Wi-Fi > şəbəkənizin
+               adı > "Private".
+   Bunu yalnız öz şəbəkəniz üçün edin.
+4. TELEFONDA-BAX.cmd faylına iki dəfə klikləyin.
+5. Windows şəbəkə icazəsi soruşsa, yalnız özəl şəbəkəni ("Private
+   networks") seçin və icazə verin ("Allow"). İctimai ("Public")
+   işarəsini götürün. Windows administrator parolu istəyə bilər.
+6. Qara pəncərədə belə bir ünvan görünür:
+      http://192.168.1.20:4173
+   Sizdə rəqəmlər başqa ola bilər. Onu telefonun brauzerində olduğu
+   kimi yazın, http:// ilə birlikdə.
+7. Sınaq bitəndə qara pəncərəni bağlayın. Ünvan da bağlanır.
+
+Sınaqdan sonra Windows icazəsini geri götürün. Pəncərə bağlansa da,
+icazə qalır və Node.js ilə işləyən başqa proqramlara da aiddir:
+Windows Security > Firewall & network protection > "Allow an app
+through firewall" > "Change settings". Siyahıda Node.js sətirlərinin
+bütün işarələrini götürün, "OK" basın. Növbəti sınaqda onları yenidən
+qoyun (6-cı hissə, 4). Node.js daha lazım deyilsə, onu silə bilərsiniz.
+
+Telefonda səhifənin yuxarısında kiçik yoxlama sətri görünür:
+- "3D yüklənir": bir az gözləyin.
+- "3D işləyir": hər şey qaydasındadır.
+- "3D yoxdur": 3D işləyib, sonra dayanıb. Səbəb altında yazılıb.
+- "3D başlamadı": 3D bu telefonda işə düşməyib. Səbəb altında yazılıb.
+Bu sətri yalnız sınaqda görürsünüz, müştərilər onu heç vaxt görməyəcək.
+Rəqəmlər indiki kiçik şəhər üçündür. Şəhər tam hazır olanda hərəkəti
+yenidən ölçəcəyik.
+
+Başınız gicəllənsə, "Əlaqə" düyməsinin yanındakı kiçik düyməni basın.
+Üstündə iki şaquli xətt var (||). Hərəkət dayanır.
+
+Kompüterdə brauzer pəncərəsini daraltmaq telefonu əvəz etmir: yerləşmə
+görünür, amma hərəkətin telefonda axıcı olub-olmadığı bilinmir.
+
+
+6. TELEFON ÜNVANI AÇMIRSA
+-------------------------
+
+Bu, 3D-nin pis işləməsi demək deyil. Sıra ilə yoxlayın:
+
+1. Qara pəncərə açıqdır? Ünvan http:// ilə başlayır? Pəncərədə bir neçə
+   ünvan varsa, o birilərini də yoxlayın.
+2. Telefon həmin Wi-Fi-dadır? Mobil interneti və VPN-i müvəqqəti
+   söndürün, sınaqdan sonra yenidən yandırın.
+3. Kompüterdə bu şəbəkə "Private" seçilib? Yolu 5-ci hissədədir,
+   addım 3.
+4. Əvvəl icazə verməmisinizsə: Windows Security > Firewall & network
+   protection > "Allow an app through firewall" > "Change settings".
+   Siyahıda Node.js tapın, soldakı işarəni və "Private" sütununu
+   işarələyin, "Public" sütununu boş saxlayın, "OK" basın.
+   Firewall-u söndürməyin.
+5. Bəzi routerlər cihazları bir-birindən ayırır. Onda telefonda
+   "hotspot" (modem) rejimini yandırın, kompüteri telefonun Wi-Fi-na
+   qoşun və bu yeni şəbəkəni də "Private" edin. Qara pəncərəni
+   bağlayın, TELEFONDA-BAX.cmd faylını yenidən açın. Ünvan dəyişəcək.
+6. Yenə alınmasa, bizə yazın.
+
+
+7. LOCALHOST
+------------
+
+LOCALHOST.cmd saytı bu kompüterdə http://localhost:4173 ünvanında açır.
+Node.js lazımdır (4-cü hissə). Brauzer özü açılır. Sayt eynidir, onu
+yalnız bu kompüterdən görmək olur. Bitirəndə qara pəncərəni bağlayın.
+
+
+8. FAYLLAR
+----------
+
+SAYTI-AC.html            saytı açır, heç nə quraşdırmaq lazım deyil
+TELEFONDA-BAX.cmd        saytı eyni Wi-Fi-dakı telefon üçün açır
+LOCALHOST.cmd            saytı localhost ünvanında açır
+PARAMETRLERI-DEYIS.cmd   hələ hazır deyil
+OXU-MENI.txt             bu təlimat
+site                     saytın özü, içində heç nəyi dəyişməyin
+
+Qalan fayllar və qovluqlar bizim iş fayllarımızdır.
