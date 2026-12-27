@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "rtf-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/build.mjs", "--watch"],
+      "port": 4173
+    }
+  ]
+}
