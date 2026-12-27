@@ -8,7 +8,6 @@ import {
   readFile,
   readlink,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { spawn } from "node:child_process";
@@ -24,6 +23,7 @@ import {
   startServer,
   withStatusLine,
 } from "../../tools/serve.mjs";
+import { linkFile, linkFolder } from "./links.js";
 
 let folder;
 let site;
@@ -35,7 +35,6 @@ before(async () => {
   await writeFile(join(site, "index.html"), "page");
   await writeFile(join(folder, "secret.html"), "secret");
   await writeFile(join(folder, "site-2/secret.html"), "secret");
-  await symlink(join(folder, "secret.html"), join(site, "link.html"));
 });
 after(() => rm(folder, { recursive: true }));
 
@@ -48,13 +47,23 @@ test("only files inside the site are found", async () => {
     "/..%2fsecret.html",
     "/..%5csecret.html",
     "/../site-2/secret.html",
-    "/link.html",
     "/missing.html",
     "/%",
     "/index.html%00",
   ]) {
     assert.equal(await findFile(site, address), undefined, address);
   }
+});
+
+test("a link to a folder does not lead out of the site", async () => {
+  await linkFolder(join(folder, "site-2"), join(site, "link"));
+  assert.equal(await findFile(site, "/link/secret.html"), undefined);
+});
+
+test("a link to a file does not lead out of the site", async (t) => {
+  const link = join(site, "link.html");
+  if (!(await linkFile(t, join(folder, "secret.html"), link))) return;
+  assert.equal(await findFile(site, "/link.html"), undefined);
 });
 
 test("only GET and HEAD are answered", async () => {

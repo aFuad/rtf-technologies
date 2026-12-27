@@ -30,7 +30,9 @@ RTF = Road To Future. Yeni qurulmuş IT şirkətinin saytı: loqodan qurulan 3D 
 - `npm run format:check`, `npm run build` (ölçü limitlərini də göstərir).
 - `npm run flicker`: sayrışma ölçməsi.
 
-Bu Windows kompüterində symlink icazəsi olmasa, `serve.test.js` və `pack.test.js` testləri `EPERM` xətası verir. Kod xətası deyil, amma həmin testlər keçmiş də sayılmır.
+Windows-da bəzi unit testlər buraxılır (skip): fayl symlink-i xüsusi icazə istəyir, bir neçəsi isə yalnız Linux üçündür. Buraxılan test keçmiş sayılmır.
+
+Brauzer testləri üçün bir dəfə `npx playwright install chromium` lazımdır. `speed.spec.js` ayrıca işləsin. Çox paralel axında digər testlər də vaxt limitini aşa bilər: onda həmin testi ayrıca təkrarla.
 
 ## Dəyişməz qaydalar
 

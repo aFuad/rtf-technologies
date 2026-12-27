@@ -14,7 +14,7 @@ Qaydalar:
 - Test davranışı yoxlasın, kodun daxili quruluşunu yox.
 - Test keçsin deyə onu zəiflətmə, silmə və ya buraxma.
 - Bir-birindən asılı olmayan test qruplarını paralel işlət. `speed.spec.js` kimi sürət testlərini ayrıca işlət, yoxsa nəticə təhrif olunar.
-- Windows-da symlink `EPERM` xətası mühit problemidir. Onu ayrıca say, "keçdi" kimi yazma.
+- Windows-da buraxılan (skip) testləri ayrıca say, "keçdi" kimi yazma.
 - Commit və push etmə.
 
 Hesabat: neçə test keçdi, neçəsi alınmadı, neçəsi buraxıldı, hər xətanın səbəbi, nə yoxlanmayıb.

@@ -6,7 +6,6 @@ import {
   readFile,
   rename,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -15,6 +14,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildSite } from "../../tools/build.mjs";
 import { check, checkCurrent, collect } from "../../tools/pack.mjs";
+import { linkFile, linkFolder } from "./links.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -79,26 +79,30 @@ test("a file more, less or changed in logo/ stops it", async () => {
   await assert.rejects(check(changed), /logo\/ is not/);
 });
 
-test("links are not followed", async () => {
+/** An empty folder to collect into. */
+const target = () => mkdtemp(join(temporary, "out-"));
+
+test("links to files are not followed", async (t) => {
   const outside = join(temporary, "outside.txt");
   await writeFile(outside, "x");
-  const target = () => mkdtemp(join(temporary, "out-"));
 
   const inside = await copy();
-  await symlink(outside, join(inside, "logo/link.txt"));
+  if (!(await linkFile(t, outside, join(inside, "logo/link.txt")))) return;
   await assert.rejects(collect(inside, await target()), /logo.link\.txt/);
 
   const file = await copy();
   await rm(join(file, "package.json"));
-  await symlink(outside, join(file, "package.json"));
+  if (!(await linkFile(t, outside, join(file, "package.json")))) return;
   await assert.rejects(
     collect(file, await target()),
     /package\.json is a link/,
   );
+});
 
+test("links to folders are not followed", async () => {
   const above = await copy();
   await rename(join(above, "tools"), join(temporary, "tools"));
-  await symlink(join(temporary, "tools"), join(above, "tools"));
+  await linkFolder(join(temporary, "tools"), join(above, "tools"));
   await assert.rejects(collect(above, await target()), /tools.* behind one/);
 });
 
