@@ -2,6 +2,7 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 OXU-MENI.txt text eol=crlf
+logo/OXU.txt text eol=crlf
 *.woff2 binary
 *.ico binary
 *.avif binary

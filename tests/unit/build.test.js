@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { buildSite, checkTexts, outlinePath } from "../../tools/build.mjs";
 import { LANGUAGES, renderPage } from "../../src/page.js";
+import { emptySettings, readRealSettings } from "./empty-settings.js";
 
 let folder;
 let html;
@@ -174,12 +175,11 @@ test("the settings come before the script that reads them", () => {
 
 test("a new folder gets the settings file, which is empty so far", async () => {
   const bytes = await readFile(join(folder, "settings.js"));
-  const source = new URL("../../site/settings.js", import.meta.url);
-  assert.deepEqual(bytes, await readFile(source));
+  assert.deepEqual(bytes, await readRealSettings());
   assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
 
   const window = {};
-  runInNewContext(bytes.toString("utf8").slice(1), { window });
+  runInNewContext(emptySettings(bytes), { window });
   const settings = JSON.parse(JSON.stringify(window.RTF_SETTINGS));
   const none = { az: "", en: "", ru: "" };
   assert.deepEqual(settings, {

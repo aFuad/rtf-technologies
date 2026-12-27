@@ -2,8 +2,8 @@
 
 RTF Technologies ("Road To Future") şirkətinin saytı: sınaq versiyası.
 
-> Bu, hələ yoxlanan baxış versiyasıdır. Uçuşların sayrışma (işığa həssaslıq) sınağı bitməyib, ona görə saytı müştərilərə açmayın.
-> Preview, still under test: the photosensitivity (flash) test of the flights is not finished. Do not show it to customers yet.
+> Bu, baxış versiyasıdır, hələ rəsmi buraxılış deyil. Əlaqə məlumatları əlavə olunmayıb. Uçuşların sayrışma ölçməsi keçib; real telefonlar, Windows, Safari və Firefox hələ yoxlanmayıb.
+> Preview, not a release. Contact details are missing. The flash measurement has passed; real phones, Windows, Safari and Firefox are not tested yet.
 
 ## Saytı açmaq
 

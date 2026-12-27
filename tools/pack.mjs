@@ -8,12 +8,12 @@
  * code builds the same: run `npm run build` first.
  */
 import { execFile } from "node:child_process";
-import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { cp, mkdtemp, readdir, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, normalize, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { runInNewContext } from "node:vm";
 import { allPictures } from "../src/app/still.js";
 import { buildSite } from "./build.mjs";
 
@@ -49,10 +49,22 @@ const NEEDED = [
 const TEXT = [".cmd", ".css", ".html", ".js", ".json", ".mjs", ".svg", ".txt"];
 const PERSONAL_PATH = /\/home\/|\/root\/|\/tmp\/|[A-Z]:\\Users/;
 
-const isFilled = (value) =>
-  value && typeof value === "object"
-    ? Object.values(value).some(isFilled)
-    : typeof value === "string" && value.trim() !== "";
+/**
+ * SHA-256 of the empty `settings.js`. The file is only compared, never run: code
+ * in it could do everything on this computer. A fresh build is no measure for
+ * it, because the build copies the file from `site/`. After a change of its
+ * explanations, make sure that every entry is empty before changing this.
+ */
+const EMPTY_SETTINGS =
+  "f6c9794fa0de12221ca5eb54770625b0f747d5cfb39f56b64cc309fe8a8ab168";
+/**
+ * The same for `logo/`, the Founder's folder, over its sorted lines of
+ * "<SHA-256 of the file> <name>".
+ */
+const FOUNDERS_LOGO =
+  "c58571c84360c38ea85b9245560ed4206260a9c7a79298057dbce3db52cbe93c";
+
+const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
 /** Paths of all files in a folder, relative to it. */
 async function filesIn(folder) {
@@ -65,8 +77,31 @@ async function filesIn(folder) {
     .map((entry) => relative(folder, join(entry.parentPath, entry.name)));
 }
 
+/** Copies what belongs in the ZIP. Links would bring in files from elsewhere. */
+export async function collect(root, folder) {
+  const base = await realpath(root);
+  for (const path of CONTENTS) {
+    const source = join(base, path);
+    if ((await realpath(source)) !== source) {
+      throw new Error(`${path} is a link or lies behind one`);
+    }
+    await cp(source, join(folder, path), { recursive: true });
+  }
+  const entries = await readdir(folder, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  const others = entries.filter((one) => !one.isFile() && !one.isDirectory());
+  if (others.length) {
+    const names = others.map(({ parentPath, name }) =>
+      relative(folder, join(parentPath, name)),
+    );
+    throw new Error(`Neither a file nor a folder: ${names.join(", ")}`);
+  }
+}
+
 /** Stops if `site` is not what the present code builds. */
-async function checkCurrent(site) {
+export async function checkCurrent(site) {
   const fresh = await mkdtemp(join(tmpdir(), "rtf-fresh-"));
   try {
     await buildSite(fresh);
@@ -75,7 +110,7 @@ async function checkCurrent(site) {
       ...(await filesIn(fresh)),
       ...(await filesIn(site)),
     ])) {
-      // The settings belong to the people who edit them.
+      // `check()` compares this one.
       if (file === "settings.js") continue;
       const [built, packed] = await Promise.all(
         [fresh, site].map((folder) =>
@@ -97,7 +132,7 @@ async function checkCurrent(site) {
 }
 
 /** Stops if something is missing or must not leave this computer. */
-async function check(folder) {
+export async function check(folder) {
   const files = await filesIn(folder);
   const missing = NEEDED.filter((file) => !files.includes(normalize(file)));
   if (missing.length) throw new Error(`Missing: ${missing.join(", ")}`);
@@ -112,12 +147,23 @@ async function check(folder) {
       throw new Error(`A path of this computer is in ${file}`);
     }
   }
-  const window = {};
-  const settings = await readFile(join(folder, "site/settings.js"), "utf8");
-  runInNewContext(settings, { window });
-  // `yoxlama` is the file's own mark, not something typed in.
-  if (isFilled({ ...window.RTF_SETTINGS, yoxlama: "" })) {
-    throw new Error("site/settings.js has contact details");
+  const settings = await readFile(join(folder, "site/settings.js"));
+  if (sha256(settings) !== EMPTY_SETTINGS) {
+    throw new Error(
+      "site/settings.js is not the empty file: look for contact details or code in it",
+    );
+  }
+  const logos = (await filesIn(join(folder, "logo"))).sort();
+  const lines = await Promise.all(
+    logos.map(
+      async (file) =>
+        `${sha256(await readFile(join(folder, "logo", file)))} ${file}\n`,
+    ),
+  );
+  if (sha256(lines.join("")) !== FOUNDERS_LOGO) {
+    throw new Error(
+      `logo/ is not the Founder's folder any more. It has: ${logos.join(", ")}`,
+    );
   }
 }
 
@@ -127,9 +173,7 @@ async function main(args) {
   const out = resolve(args[index + 1]);
   const folder = await mkdtemp(join(tmpdir(), "rtf-pack-"));
   try {
-    for (const path of CONTENTS) {
-      await cp(join(ROOT, path), join(folder, path), { recursive: true });
-    }
+    await collect(ROOT, folder);
     await check(folder);
     await checkCurrent(join(folder, "site"));
     // Otherwise `zip` would add to an older one.

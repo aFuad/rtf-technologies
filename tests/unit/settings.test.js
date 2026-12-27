@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
 import {
@@ -7,6 +6,7 @@ import {
   readNumber,
   readSettings,
 } from "../../src/app/settings.js";
+import { emptySettings, readRealSettings } from "./empty-settings.js";
 
 const CHECK = { yoxlama: "Əə" };
 const read = (entries) => readSettings({ ...CHECK, ...entries });
@@ -222,8 +222,7 @@ test("a changed name is reported, unless it is blank", () => {
 });
 
 test("US-08/AC-7: the real file without any one quote or comma", async () => {
-  const url = new URL("../../site/settings.js", import.meta.url);
-  const source = (await readFile(url, "utf8")).slice(1);
+  const source = emptySettings(await readRealSettings());
   let damaged = 0;
   for (const { index } of source.matchAll(/["',]/g)) {
     const window = {};
@@ -240,9 +239,19 @@ test("US-08/AC-7: the real file without any one quote or comma", async () => {
   assert.ok(damaged > 20);
 });
 
+test("I-97: the tests refuse to run a settings file with anything added", async () => {
+  const bytes = await readRealSettings();
+  assert.match(emptySettings(bytes), /^\/\/ RTF TECHNOLOGIES/);
+  for (const added of ["\nfor (;;);", "\n// 000", " "]) {
+    assert.throws(
+      () => emptySettings(Buffer.concat([bytes, Buffer.from(added)])),
+      /settings\.js is not the empty file/,
+    );
+  }
+});
+
 test("US-08/AC-5: the file warns and explains every entry", async () => {
-  const url = new URL("../../site/settings.js", import.meta.url);
-  const source = await readFile(url, "utf8");
+  const source = (await readRealSettings()).toString("utf8");
   assert.match(source, /BURAYA KOD YAZMAYIN/);
   assert.match(source, /HAMI GÖRƏCƏK[^]*Git tarixçəsində qalır/);
   // Each entry stands under a comment, or under another entry that has one.
