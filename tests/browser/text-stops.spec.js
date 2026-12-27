@@ -1,5 +1,6 @@
 /** After a hard push the page rests at the next text, and goes on when asked. */
-import { DESKTOP, PHONE, expect, test } from "./support/visit.js";
+import { setTimeout } from "node:timers/promises";
+import { DESKTOP, PHONE, expect, fadesIn, test } from "./support/visit.js";
 
 /** Tops of the sections in pixels, as the page is scrolled to them. */
 const tops = (page) =>
@@ -46,6 +47,25 @@ test("a hard push of the touchpad ends at the next text, both ways", async ({
   ]) {
     await push(page, size);
     expect(Math.abs((await rest(page)) - top), `at ${top}`).toBeLessThan(2);
+  }
+});
+
+test("the city stays bright from text to text", async ({ open }) => {
+  const visit = await open({ size: DESKTOP });
+  await visit.arrive();
+  await visit.pass(1000);
+  const { page } = visit;
+  await page.mouse.move(600, 400);
+  const [, ...texts] = await tops(page);
+  for (const top of texts.slice(0, 4)) {
+    await visit.recordFromHere();
+    for (let turn = 0; turn < 8; turn++) await page.mouse.wheel(0, 400);
+    await visit.pass(3000);
+    const place = await page.evaluate(() => scrollY);
+    expect(Math.abs(place - top), `at ${top}`).toBeLessThan(2);
+    expect(fadesIn(await visit.get("seen")), `to ${top}`).toBe(0);
+    // The wheel's own time is real: a pause, so that the next push is new.
+    await setTimeout(700);
   }
 });
 

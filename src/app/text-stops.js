@@ -9,6 +9,9 @@
  */
 import { arrivalAt } from "../stops.js";
 
+/** Longest step of the page after a stall, in seconds, like the camera's. */
+const FRAME_MAX = 0.05;
+
 /** All in milliseconds. After a longer silence, a turn of the wheel is new. */
 const SILENCE = 160;
 /** Pixels. No turn of a wheel is so small. */
@@ -31,6 +34,11 @@ const FOLLOW = 55;
 const FLICK = 0.5;
 /** Without a scroll for so long, a flick has ended. */
 const FLICK_ENDS = 150;
+/**
+ * Windows a second, at most. The camera keeps up with that. Faster, it falls
+ * behind, and the city goes dark between two texts (`journey.js`, `VEIL`).
+ */
+export const FASTEST = 2.25;
 /** Pixels of a line, for browsers that count in lines. */
 const LINE = 40;
 
@@ -222,9 +230,11 @@ export function startTextStops(getPlaces) {
       aim = undefined;
       return;
     }
-    const part = 1 - Math.exp(-Math.max(0, now - before) / FOLLOW);
+    const time = Math.min(FRAME_MAX * 1000, Math.max(0, now - before));
     before = now;
-    at += (aim - at) * part;
+    const way = (aim - at) * (1 - Math.exp(-time / FOLLOW));
+    const most = (FASTEST * getPlaces().height * time) / 1000;
+    at += Math.min(most, Math.max(-most, way));
     if (Math.abs(aim - at) < 0.5) at = aim;
     scrollTo({ top: at, behavior: "instant" });
     if (at === aim) aim = undefined;
@@ -249,7 +259,8 @@ export function startTextStops(getPlaces) {
       const wanted = push.turn(
         deltaY * unit,
         event.timeStamp,
-        moving ? aim : at,
+        // Turned back, it goes back from here and not from where it was going.
+        moving && (aim - at) * deltaY > 0 ? aim : at,
         getRests(),
       );
       aim = Math.min(last, Math.max(0, wanted));

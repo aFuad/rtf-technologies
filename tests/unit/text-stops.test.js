@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   createPush,
+  FASTEST,
   flickSpeed,
   passesText,
   restsOf,
 } from "../../src/app/text-stops.js";
+import { createJourney } from "../../src/scene/journey.js";
+import { progressAt } from "../../src/stops.js";
+import { calculatePace } from "../../tools/pace.mjs";
 
 const RESTS = [0, 2000, 3800, 5200, 6800, 9000];
 
@@ -102,4 +106,39 @@ test("only a flick that would pass a text is caught", () => {
   assert.equal(passesText(2000, 1000, RESTS), false);
   assert.equal(passesText(2000, -6000, RESTS), true);
   assert.equal(passesText(9000, 6000, RESTS), false);
+});
+
+test("the way to the next text is flown, never dark, also after a stall", () => {
+  const tables = calculatePace();
+  const tops = [0, 2.5, 4.75, 6.5, 8.5, 11.49];
+  const places = tops.map((top, i) => ({ top, height: i === 4 ? 1.75 : 1 }));
+  const scroll = (windows) => ({
+    windows,
+    progress: progressAt(windows, places),
+  });
+  for (const kind of ["desktop", "phone"]) {
+    for (const [from, to] of tops.slice(1).flatMap((top, i) => [
+      [tops[i], top],
+      [top, tops[i]],
+    ])) {
+      for (const stall of [undefined, 0.3, 0.6, 0.9]) {
+        const journey = createJourney(tables);
+        journey.viewChanged({ kind }, scroll(from), true);
+        journey.place(scroll(from));
+        const seconds = Math.abs(to - from) / FASTEST;
+        for (let time = 0, stalled = false; time < seconds + 3;) {
+          const long = !stalled && time > stall;
+          stalled ||= long;
+          const step = long ? 0.47 : 1 / 60;
+          // The page takes no long step after a stall either.
+          time += Math.min(step, 0.05);
+          const part = Math.min(1, time / seconds);
+          journey.step(scroll(from + (to - from) * part), step);
+          const at = `${kind}, ${from} to ${to}, stall at ${stall}`;
+          assert.equal(journey.opacity, 1, at);
+        }
+        assert.equal(journey.position, tops.indexOf(to));
+      }
+    }
+  }
 });

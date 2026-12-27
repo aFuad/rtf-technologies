@@ -269,7 +269,8 @@ export function createJourney(paceTables) {
       const fade = Math.min(seconds, FADE_STEP_MAX);
       const moved = Math.abs(scroll.windows - (windows ?? scroll.windows));
       windows = scroll.windows;
-      calmFor = moved < VEIL.speed * seconds ? calmFor + seconds : 0;
+      // One long frame is a stall of the computer and not a rest of the reader.
+      calmFor = moved < VEIL.speed * seconds ? calmFor + dt : 0;
       const goalBefore = goal;
       goal = ways[shape].goalAt(scroll.progress);
 
