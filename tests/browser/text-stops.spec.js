@@ -1,0 +1,108 @@
+/** After a hard push the page rests at the next text, and goes on when asked. */
+import { DESKTOP, PHONE, expect, test } from "./support/visit.js";
+
+/** Tops of the sections in pixels, as the page is scrolled to them. */
+const tops = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("[data-section]")]
+      .filter((section) => !section.closest(".flight"))
+      .map((section) =>
+        Math.round(section.getBoundingClientRect().top + scrollY),
+      ),
+  );
+
+/** Waits until the page has stood still for a while. */
+async function rest(page) {
+  return page.evaluate(async () => {
+    let still = 0;
+    let last = scrollY;
+    while (still < 400) {
+      await new Promise((done) => setTimeout(done, 50));
+      still = scrollY === last ? still + 50 : 0;
+      last = scrollY;
+    }
+    return scrollY;
+  });
+}
+
+/** A touchpad: hard at first, then only what rolls out. */
+async function push(page, first) {
+  for (let size = first; Math.abs(size) > 4; size *= 0.93) {
+    await page.mouse.wheel(0, size);
+    await page.waitForTimeout(8);
+  }
+}
+
+test("a hard push of the touchpad ends at the next text, both ways", async ({
+  open,
+}) => {
+  const { page } = await open({ size: DESKTOP, realTime: true });
+  await page.mouse.move(600, 400);
+  const [, first, second] = await tops(page);
+  for (const [size, top] of [
+    [400, first],
+    [400, second],
+    [-400, first],
+  ]) {
+    await push(page, size);
+    expect(Math.abs((await rest(page)) - top), `at ${top}`).toBeLessThan(2);
+  }
+});
+
+test("turn by turn the wheel goes through the whole page", async ({ open }) => {
+  const { page } = await open({ size: DESKTOP, realTime: true });
+  await page.mouse.move(600, 400);
+  const length = await page.evaluate(
+    () => document.documentElement.scrollHeight - innerHeight,
+  );
+  for (let turned = 0; turned < length * 1.3; turned += 400) {
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(200);
+  }
+  expect(Math.abs((await rest(page)) - length)).toBeLessThan(2);
+});
+
+test("a key, and the wheel after it, are not held back", async ({ open }) => {
+  const { page } = await open({ size: DESKTOP, realTime: true });
+  await page.mouse.move(600, 400);
+  await page.keyboard.press("End");
+  const end = await rest(page);
+  expect(end).toBeGreaterThan(5 * DESKTOP.height);
+  await page.mouse.wheel(0, -100);
+  expect(Math.abs((await rest(page)) - (end - 100))).toBeLessThan(2);
+});
+
+/** A finger that moves up by `way` pixels in `time` ms, and lets go. */
+async function swipe(touch, way, time) {
+  const start = Date.now() / 1000;
+  const send = (type, y, after) =>
+    touch.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: 200, y }],
+      timestamp: start + after / 1000,
+    });
+  await send("touchStart", 720, 0);
+  for (let part = 1; part <= 8; part++) {
+    await send("touchMove", 720 - (way * part) / 8, (time * part) / 8);
+  }
+  await send("touchEnd", undefined, time + 5);
+}
+
+test("a hard flick of the finger ends at the next text", async ({ open }) => {
+  const { page } = await open({ size: PHONE, touch: true, realTime: true });
+  const all = await tops(page);
+  const touch = await page.context().newCDPSession(page);
+  for (const top of all.slice(1, 5)) {
+    await swipe(touch, 560, 80);
+    expect(Math.abs((await rest(page)) - top), `at ${top}`).toBeLessThan(3);
+  }
+});
+
+test("a slow finger moves the page freely", async ({ open }) => {
+  const { page } = await open({ size: PHONE, touch: true, realTime: true });
+  const touch = await page.context().newCDPSession(page);
+  await swipe(touch, 300, 1500);
+  const place = await rest(page);
+  expect(place).toBeGreaterThan(200);
+  expect(place).toBeLessThan(700);
+});

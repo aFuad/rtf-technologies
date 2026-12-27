@@ -122,9 +122,12 @@ for (const [width, height] of [
       const before = await visit.page.evaluate(() => scrollY);
       await visit.page.mouse.wheel(0, step);
       await expect
-        .poll(() => visit.page.evaluate(() => scrollY))
+        .poll(async () => {
+          // The page follows the wheel within a few frames.
+          await visit.pass(100);
+          return visit.page.evaluate(() => scrollY);
+        })
         .toBe(Math.max(0, before + step));
-      await visit.pass(50);
       expect(await visit.page.evaluate(() => countActions())).toEqual({
         readable: 1,
         visible: 1,

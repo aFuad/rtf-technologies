@@ -114,6 +114,7 @@ export function ignoreHeldEnter(event) {
   if (event.repeat && event.key === "Enter") event.preventDefault();
 }
 
+/** @returns {() => { sections: ReturnType<typeof measureSections>, height: number }} */
 export function startView() {
   const root = document.documentElement;
   const picture = document.querySelector(".picture");
@@ -465,7 +466,8 @@ export function startView() {
     attributeFilter: ["style"],
   });
 
-  if (!long) return;
+  const getPlaces = () => measured;
+  if (!long) return getPlaces;
   // A real click, because `language.js` listens for it too.
   const pressAgain = () => {
     if (!over) stop.click();
@@ -489,4 +491,5 @@ export function startView() {
     addEventListener("load", beginSoon, { once: true });
     afterPaint(() => setTimeout(begin, BEGIN_AFTER));
   }
+  return getPlaces;
 }

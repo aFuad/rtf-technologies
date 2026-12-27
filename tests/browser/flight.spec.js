@@ -294,7 +294,18 @@ test("the page follows wheel and keys at once", async ({ open }) => {
   await visit.arrive();
   await visit.page.mouse.move(600, 400);
   const scrolled = () => visit.page.evaluate(() => scrollY / innerHeight);
+  const heard = visit.page.evaluate(
+    () =>
+      new Promise((done) =>
+        addEventListener("wheel", () => done(), { once: true }),
+      ),
+  );
   await visit.page.mouse.wheel(0, 300);
+  await heard;
+  // Softly, but in less than half a second.
+  await visit.pass(100);
+  expect(await scrolled()).toBeGreaterThan(0.2);
+  await visit.pass(350);
   await expect.poll(scrolled).toBeCloseTo(300 / 800, 2);
   const { length } = await visit.place();
   await visit.page.keyboard.press("End");

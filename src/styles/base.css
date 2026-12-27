@@ -374,6 +374,19 @@ main {
     var(--text-bottom);
   overflow-x: clip;
 }
+/* A hard flick of the finger ends at the next text and not behind it. The
+   attribute is there only during such a flick (`text-stops.js`): otherwise slow
+   scrolling would be pulled back to the last text. */
+html[data-flick] {
+  scroll-snap-type: y mandatory;
+}
+html[data-flick] .section {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+html[data-flick] .flight .section {
+  scroll-snap-align: center;
+}
 .text {
   position: relative;
   width: var(--text-width);
