@@ -4,7 +4,23 @@ import { PHONE, expect, test } from "./support/visit.js";
 const FILES = { az: "", en: "en.html", ru: "ru.html" };
 const NAMES = { az: "Azərbaycan", en: "English", ru: "Русский" };
 
+/**
+ * Until the page stands as the visitor finds it. On phones the header row moves
+ * once more when the 3D, or without it the section's picture, is there.
+ */
+async function settle(visit) {
+  await visit.passUntil(() => {
+    const { view, reason } = document.documentElement.dataset;
+    if (view === "3d") return true;
+    // Without a reason the 3D is still to come.
+    return reason && document.querySelector('.still[data-state="shown"]');
+  });
+  // The row follows in the next frames.
+  await visit.pass(100);
+}
+
 async function switchTo(visit, lang) {
+  await settle(visit);
   // With the mouse itself. Playwright's `click()` scrolls the page when the row
   // is still sliding, and then the visitor would no longer be in the section.
   const link = visit.page
@@ -29,7 +45,7 @@ async function switchTo(visit, lang) {
   await visit.page.evaluate(() => document.fonts.ready);
 }
 
-/** The section that the visitor reads: the heading nearest the middle. */
+/** The section that the visitor reads: the one with the largest visible part. */
 const reads = (visit) =>
   visit.page.evaluate(
     () =>

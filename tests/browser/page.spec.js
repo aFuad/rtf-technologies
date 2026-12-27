@@ -150,13 +150,21 @@ for (const [name, size] of [
     const { length } = await visit.place();
     const logo = visit.page.locator(".header svg");
     const checked = [];
+    let away = 0;
     for (let windows = 0; windows <= length; windows += 0.5) {
       await visit.scrollTo(windows);
       await visit.pass(1000);
       await visit.finishTransitions();
       const { position } = await visit.state();
       // On phones the row leaves among the buildings (motion.md, section 8).
-      if (size === PHONE && position > 0.55 && position < 4.35) continue;
+      if (size === PHONE && position > 0.55 && position < 4.35) {
+        // Not at the two limits themselves, .6 and 4.3.
+        if (position > 0.65 && position < 4.25) {
+          await expect(logo, `at ${position}`).not.toBeInViewport();
+          away++;
+        }
+        continue;
+      }
       checked.push(position);
       await expect(logo).toBeVisible();
       await expect(logo).toBeInViewport({ ratio: 1 });
@@ -172,6 +180,7 @@ for (const [name, size] of [
     }
     expect(checked[0]).toBe(0);
     expect(checked.at(-1)).toBe(5);
+    if (size === PHONE) expect(away).toBeGreaterThan(10);
   });
 }
 
@@ -338,4 +347,45 @@ for (const path of ["#idea", "en.html#idea", "ru.html#idea"]) {
     expect(late).toBeGreaterThan(0);
     expect(Math.abs(moved - (await top()))).toBeLessThan(3);
   });
+}
+
+for (const width of [480, 568]) {
+  for (const path of ["", "en.html", "ru.html"]) {
+    test(`I-66: the whole offer is free above the button, ${width} x 320, ${path || "az"}`, async ({
+      open,
+    }) => {
+      const visit = await open({
+        path,
+        size: { width, height: 320 },
+        reducedMotion: true,
+        settings: { telefon: "99 999 99 99" },
+      });
+      const { offer, others } = await visit.page.evaluate(() => {
+        const box = (element) => {
+          const { left, right, top, bottom } = element.getBoundingClientRect();
+          return { name: element.className, left, right, top, bottom };
+        };
+        return {
+          offer: box(document.querySelector(".offer")),
+          others: [...document.querySelectorAll(".action, .more, .header-logo")]
+            .map(box)
+            .filter(({ left, right }) => right > left),
+        };
+      });
+      expect(others.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(["action", "more", "header-logo"]),
+      );
+      expect(offer.top).toBeGreaterThanOrEqual(0);
+      const over = others.filter(
+        ({ left, right, top, bottom }) =>
+          left < offer.right &&
+          right > offer.left &&
+          top < offer.bottom &&
+          bottom > offer.top,
+      );
+      expect(over).toEqual([]);
+      const button = others.find(({ name }) => name === "action");
+      expect(button.top).toBeGreaterThan(offer.bottom);
+    });
+  }
 }

@@ -41,11 +41,32 @@ for (const size of [PHONE, WIDE]) {
   });
 }
 
-for (const size of [SMALL_PHONE, WIDE]) {
-  test(`US-13/AC-2: each sentence of the idea can be read in the climb, ${size.width} x ${size.height}`, async ({
+for (const size of [PHONE, WIDE]) {
+  test(`TS-78: the flights to AI and to the contact take 125%, ${size.width} x ${size.height}`, async ({
     open,
   }) => {
-    const visit = await open({ size, realTime: true });
+    const visit = await open({ size });
+    const lengths = await visit.page.evaluate(() =>
+      [".flight-1", ".flight-4"].map(
+        (name) => document.querySelector(name).offsetHeight / innerHeight,
+      ),
+    );
+    for (const length of lengths) expect(length).toBeCloseTo(1.25, 2);
+  });
+}
+
+for (const [size, path] of [SMALL_PHONE, WIDE].flatMap((size) =>
+  ["", "en.html", "ru.html"].map((path) => [size, path]),
+)) {
+  test(`US-13/AC-2: each sentence of the idea can be read in the climb, ${size.width} x ${size.height}, ${path || "az"}`, async ({
+    open,
+  }) => {
+    const visit = await open({
+      size,
+      path,
+      realTime: true,
+      settings: { telefon: "99 999 99 99" },
+    });
     await expect(visit.html).toHaveAttribute("data-view", "3d");
     const ways = await visit.page.evaluate(async () => {
       const idea = document.querySelector("#idea");

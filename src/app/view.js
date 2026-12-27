@@ -25,6 +25,12 @@ const KEY_GUARD = 500;
  * that nobody should see.
  */
 const RESUME_AFTER = 200;
+/**
+ * So long, in ms, a stop lasts at least. Each stop ends a running fade at once,
+ * so quick presses would make the whole picture flash (TS-30). Never shorten it
+ * without a new flash test.
+ */
+export const SHORTEST_STOP = 500;
 /** From here on the opening's text follows the camera no more. */
 const LAST_FOLLOWED_POSITION = 0.15;
 /** Up to here the contact's text does not follow it yet. */
@@ -72,6 +78,40 @@ export function stopsOf(sections) {
     else if (!inFlight) stops.at(-1).height = top + height - stops.at(-1).top;
   }
   return stops;
+}
+
+/**
+ * The stop control's presses. A stop works at once. A resume too soon after it
+ * waits, with nothing changed on the page; another press takes it back. So the
+ * last press counts, and the control always says what the picture does.
+ * @param {(stopped: boolean) => void} turn
+ * @param {() => void} pressAgain presses the control when the wait is over
+ * @returns {() => void} for each press
+ */
+export function createPresses(turn, pressAgain) {
+  let stopped = false;
+  let fresh = false; // stopped a moment ago
+  let resumeWanted = false;
+  return () => {
+    if (fresh) {
+      resumeWanted = !resumeWanted;
+      return;
+    }
+    stopped = !stopped;
+    turn(stopped);
+    if (!stopped) return;
+    fresh = true;
+    resumeWanted = false;
+    setTimeout(() => {
+      fresh = false;
+      if (resumeWanted) pressAgain();
+    }, SHORTEST_STOP);
+  };
+}
+
+/** A held Enter key clicks again and again; only its first click counts. */
+export function ignoreHeldEnter(event) {
+  if (event.repeat && event.key === "Enter") event.preventDefault();
 }
 
 export function startView() {
@@ -360,8 +400,8 @@ export function startView() {
     action.focus({ preventScroll: true });
   }
 
-  function toggleMotion() {
-    stopped = !stopped;
+  function setStopped(value) {
+    stopped = value;
     stop.querySelector(".stop-label").textContent = stopped
       ? stop.dataset.resume
       : stop.dataset.stop;
@@ -426,7 +466,12 @@ export function startView() {
   });
 
   if (!long) return;
-  stop.addEventListener("click", toggleMotion);
+  // A real click, because `language.js` listens for it too.
+  const pressAgain = () => {
+    if (!over) stop.click();
+  };
+  stop.addEventListener("click", createPresses(setStopped, pressAgain));
+  stop.addEventListener("keydown", ignoreHeldEnter);
   reducedMotion.addEventListener("change", ({ matches }) => {
     if (matches && !forced) giveUp("reduced-motion");
   });

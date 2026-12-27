@@ -1,6 +1,6 @@
 /**
- * The still pictures, with made-up ones, because the real ones come with F5:
- * US-05/AC-7 and AC-8, US-13/AC-4, and CR-1 to CR-3 of T-007.
+ * The still pictures, with made-up ones, so that a test decides itself which
+ * arrive: US-05/AC-7 and AC-8, US-13/AC-4, and CR-1 to CR-3 of T-007.
  */
 import { expect, stillPictures as pictures, test } from "./support/visit.js";
 

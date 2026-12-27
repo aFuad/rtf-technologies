@@ -64,6 +64,12 @@ function shareOf({ data, info }, test, mask) {
   return passed / all;
 }
 
+/** At rest the lights come back up within 2 s (motion.md, section 3). */
+async function lightsUp(visit) {
+  await visit.pass(2500);
+  expect((await visit.state()).dimmed).toBe(0);
+}
+
 const middle = (values) => values.toSorted((a, b) => a - b)[values.length >> 1];
 
 for (const [width, height] of [
@@ -148,7 +154,7 @@ for (const [name, size] of [
     await visit.showOnly(".scene");
     const paperAt = async (section) => {
       await visit.scrollTo(section);
-      await visit.pass(1500);
+      await lightsUp(visit);
       await visit.set({ drawing: true });
       await visit.pass(20);
       await visit.set({ drawing: false });
@@ -232,6 +238,7 @@ for (const [name, size] of [
   test(`US-04/AC-4: text is readable on the moving city, on a ${name}`, async ({
     open,
   }) => {
+    test.slow(); // a picture at 21 places
     const visit = await open({ size });
     await visit.arrive();
     await visit.style("main .text * { color: transparent !important }");
@@ -244,7 +251,8 @@ for (const [name, size] of [
       length - 1,
     ]) {
       await visit.scrollTo(windows);
-      await visit.pass(1500);
+      // The brightest picture that stands behind the text.
+      await lightsUp(visit);
       await visit.set({ drawing: true });
       await visit.pass(20);
       await visit.set({ drawing: false });

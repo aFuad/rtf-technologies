@@ -140,6 +140,46 @@ for (const [presses, view] of [
   });
 }
 
+test("T-010 Q-1: a held Enter is one press", async ({ open }) => {
+  const visit = await open();
+  await visit.arrive();
+  await visit.stopControl.focus();
+  const { keyboard } = visit.page;
+  // The first `down` presses; each further one is a repeat. An even number of
+  // presses would leave the 3D running.
+  for (let repeat = 0; repeat < 10; repeat++) {
+    await keyboard.down("Enter");
+    await visit.pass(repeat === 0 ? 500 : 30);
+  }
+  await visit.pass(1000);
+  await expect(visit.stopControl).toHaveAccessibleName(RESUME);
+  expect((await visit.data()).view).toBe("still");
+  await keyboard.up("Enter");
+  await visit.pass(1000);
+  await expect(visit.stopControl).toHaveAccessibleName(RESUME);
+  // Let go, the next press counts again.
+  await keyboard.press("Enter");
+  await expect(visit.stopControl).toHaveAccessibleName(STOP);
+});
+
+test("T-010 Q-1: a stop lasts at least half a second", async ({ open }) => {
+  const visit = await open();
+  await visit.arrive();
+  await visit.stopControl.click();
+  const pictures = await visit.get("pictures");
+  await visit.pass(100);
+  await visit.stopControl.click();
+  await visit.pass(350);
+  // The control says what the picture does.
+  await expect(visit.stopControl).toHaveAccessibleName(RESUME);
+  expect(await visit.get("pictures")).toBe(pictures);
+  await visit.pass(100);
+  await expect(visit.stopControl).toHaveAccessibleName(STOP);
+  await visit.arrive();
+  await visit.pass(500);
+  expect(await visit.get("pictures")).toBeGreaterThan(pictures);
+});
+
 test("stopped while the 3D loads, nothing appears before resuming", async ({
   open,
 }) => {
@@ -256,3 +296,28 @@ for (const [name, size] of [
     await expect(visit.page.locator(".scene")).toBeVisible();
   });
 }
+
+test("turned while stopped, the still picture of the new shape takes over", async ({
+  open,
+}) => {
+  const visit = await open({ size: PHONE, before: stillPictures() });
+  await visit.arrive();
+  await visit.scrollTo("design");
+  await visit.pass(2000);
+  await visit.stopControl.click();
+  const shown = visit.page.locator('.still[data-state="shown"]');
+  for (const [size, file] of [
+    [PHONE, /still\/design-tall/],
+    [LOW, /still\/design-wide/],
+  ]) {
+    if (size !== PHONE) await visit.resize(size);
+    await expect(async () => {
+      await visit.pass(200);
+      await expect(shown).toHaveAttribute("src", file, { timeout: 50 });
+    }).toPass();
+    await visit.finishTransitions();
+    await expect(shown).toBeVisible();
+    expect(await visit.section()).toBe("design");
+    expect((await visit.data()).reason).toBe("stopped");
+  }
+});

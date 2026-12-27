@@ -31,15 +31,19 @@ for (const size of [{ width: 1071, height: 924 }, PHONE]) {
         document.body,
         ...document.querySelectorAll("main, main > *, section, .flight"),
       ]
-        .map((element) => {
-          const { backgroundColor, backgroundImage } =
-            getComputedStyle(element);
-          return [
-            element.id || element.className || element.tagName,
-            backgroundColor,
-            backgroundImage,
-          ];
-        })
+        .flatMap((element) =>
+          [undefined, "::before", "::after"].map((part) => {
+            const { content, backgroundColor, backgroundImage } =
+              getComputedStyle(element, part);
+            if (part && content === "none")
+              return ["", "rgba(0, 0, 0, 0)", "none"];
+            return [
+              element.id || element.className || element.tagName,
+              backgroundColor,
+              backgroundImage,
+            ];
+          }),
+        )
         .filter(
           ([, color, image]) =>
             color !== "rgba(0, 0, 0, 0)" || image !== "none",
@@ -158,4 +162,29 @@ test("I-62: switched in mid-flight, the section it leads to opens", async ({
   await expect(visit.html).toHaveAttribute("lang", "ru");
   expect(new URL(visit.page.url()).hash).toBe("#ai");
   await expect(visit.page.locator("#ai-title")).toBeInViewport();
+});
+
+test("the Founder's notice by keyboard: open, close, and the focus goes on", async ({
+  open,
+  address,
+}) => {
+  const visit = await open({ at: address.own, settings: { telefon: "later" } });
+  const { keyboard } = visit.page;
+  const notice = visit.page.locator(".notice");
+  const details = notice.locator("button").first();
+  const close = notice.getByRole("button", { name: "Bağla" });
+  await keyboard.press("Tab");
+  await expect(details).toBeFocused();
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+  await keyboard.press("Enter");
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await expect(notice.getByRole("listitem")).toBeVisible();
+  await keyboard.press("Space");
+  await expect(notice.getByRole("listitem")).toBeHidden();
+  await keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await keyboard.press("Enter");
+  await expect(notice).toHaveCount(0);
+  await expect(visit.page.locator(".skip")).toBeFocused();
+  expect((await visit.place()).scrolled).toBe(0);
 });
