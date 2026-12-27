@@ -7,22 +7,27 @@
  */
 import { isTall } from "../window-kind.js";
 
-/** `follow` per second; `limit` in degrees of movement a second. To feel. */
+/**
+ * `follow` per second; `limit` in degrees of movement a second. To feel. A
+ * lower `follow` smooths the steps of a wheel. The limit has to let the camera
+ * keep up with a brisk scroll of 2.5 windows a second: behind it, a flight ends
+ * in a fade. A higher limit needs a new flash test, TS-30.
+ */
 const FLIGHT = {
-  wide: { follow: 18, limit: 60 },
-  tall: { follow: 20, limit: 75 },
+  wide: { follow: 12, limit: 110 },
+  tall: { follow: 14, limit: 110 },
 };
 /** Seconds, but `behind` in stops and `speed` in windows a second. */
 const VEIL = {
-  behind: 0.75,
-  left: 0.45,
+  behind: 0.95,
+  left: 0.35,
   calm: 0.12,
   speed: 0.5,
   back: 0.05,
-  out: 0.12,
-  in: 0.24,
+  out: 0.18,
+  in: 0.3,
   gap: 0.25,
-  dark: 0.2,
+  dark: 0.1,
   show: 0.8,
 };
 /**

@@ -148,6 +148,25 @@ html[data-nearly-square] .outline {
   min-height: calc(100svh - var(--notice-height, 0px));
 }
 
+/* Both in one heading, so that every rule for the offer's room counts for both. */
+.motto,
+.offer-line {
+  display: block;
+}
+.offer-line {
+  margin-top: var(--space-3);
+  font-size: var(--text-size-body);
+  font-weight: var(--font-weight-body);
+  line-height: var(--line-height-note);
+  letter-spacing: normal;
+}
+html:is([data-kind="low"], [data-kind="short"], [data-kind="very-low"])
+  .offer-line {
+  margin-top: var(--space-1);
+  font-size: var(--text-size-small);
+  line-height: var(--line-height-control);
+}
+
 .opening-links {
   display: flex;
   flex-wrap: wrap;
@@ -264,6 +283,9 @@ html[data-kind="very-low"][data-note] .opening {
 /* Beside the offer and not above it, so that the whole offer is free above the
    call button. */
 @media (min-width: 480px) {
+  html[data-kind="short"] .opening {
+    --text-size-heading: 1.25rem; /* the motto stays on one line */
+  }
   html:is([data-kind="short"], [data-kind="very-low"]) .opening .text {
     flex-direction: row;
     align-items: flex-end;

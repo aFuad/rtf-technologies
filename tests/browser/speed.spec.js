@@ -73,7 +73,7 @@ async function flyAt(visit, framesPerSecond, to) {
   await visit.pass(3000);
   await visit.recordFromHere();
   await visit.set({ frameTime: at(framesPerSecond) });
-  await visit.glideTo(to, 2.5);
+  await visit.glideTo(to, 2.2);
   await visit.passUntil(() => control.seen.at(-1).position % 1 === 0);
   await visit.set({ frameTime: NORMAL });
   await visit.pass(1500);

@@ -19,8 +19,8 @@ const WHOLE = [0, 2.5, 4.75, 6.5, 8.5, 11.3].map((top, position) => ({
 }));
 const RATES = [20, 24, 28, 30, 60];
 const DEVICES = {
-  computer: { kind: "desktop", limit: 60, way: createWay(TABLES.wide) },
-  phone: { kind: "phone", limit: 75, way: createWay(TABLES.tall) },
+  computer: { kind: "desktop", limit: 110, way: createWay(TABLES.wide) },
+  phone: { kind: "phone", limit: 110, way: createWay(TABLES.tall) },
 };
 
 const scrollAt = (windows, places = TRIAL) => ({
@@ -234,6 +234,20 @@ test("the 3D is in place within a second of the last scroll", () => {
   }
 });
 
+test("a brisk scroll through the whole visit is flown, without a fade", () => {
+  for (const { kind } of Object.values(DEVICES)) {
+    for (const speed of [1, 1.5, 2, 2.5]) {
+      const input = (time) => Math.min(11.3, time * speed);
+      const frames = play(input, 11.3 / speed + 2, 60, kind, WHOLE);
+      assert.equal(
+        frames.at(-1).fades,
+        0,
+        `${kind}, ${speed} windows a second`,
+      );
+    }
+  }
+});
+
 test("a normal descent is flown, a jump is a fade", () => {
   assert.equal(play(wheel(23, 0.14), 6, 60).at(-1).fades, 0);
   assert.equal(play(jump(0, 3), 3, 60).at(-1).fades, 1);
@@ -373,7 +387,7 @@ test("after a stall nothing leaps", () => {
   journey.place(scrollAt(0));
   journey.step(scrollAt(1.2), 5);
   const way = createWay(TABLES.wide);
-  assert.ok(way.degreesAt(journey.position) <= 60 * 0.05 + 1e-9);
+  assert.ok(way.degreesAt(journey.position) <= 110 * 0.05 + 1e-9);
 });
 
 test("asked in every frame until nobody sees it, there is one fade", () => {

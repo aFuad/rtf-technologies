@@ -1,5 +1,5 @@
 {
-  "description": "Dörd xidmət, bir şirkət. Baxın və bizimlə əlaqə saxlayın.",
+  "description": "Gələcəyə yolunuzu qururuq: ideyadan hazır məhsula qədər. Layihənizi bizimlə müzakirə edin.",
   "skip": "Məzmuna keç",
   "languages": "Dil",
   "action": {
@@ -10,6 +10,7 @@
     "resume": "Hərəkəti davam etdir"
   },
   "opening": {
+    "motto": "Gələcəyə yolunuzu qururuq",
     "offer": "Sayt, mobil tətbiq, süni intellekt, dizayn və İT dəstək bir şirkətdən",
     "services": "Xidmətlər"
   },
@@ -17,39 +18,39 @@
     "title": "Xidmətlər",
     "web": {
       "title": "Sayt və mobil tətbiq",
-      "text": "Müştəriləri internetdə olan bizneslər üçün. Məsələn, restoran menyusunu, klinika qəbul saatlarını, mağaza mallarını göstərir. Şirkət saytı, onlayn mağaza və mobil tətbiq hazırlayırıq. Elə bu səhifəyə baxın: üç dildədir, kuki saxlamır, şəhəri isə loqomuzdan qurulub."
+      "text": "Müştəriləriniz sizi internetdə tapsın, tanısın və seçsin. Korporativ saytlar, onlayn mağazalar və mobil tətbiqlər hazırlayırıq. İşimizin nümunəsi elə bu səhifədir: üç dildədir, kuki saxlamır, şəhəri isə loqomuzdan qurulub."
     },
     "ai": {
       "title": "Süni intellekt",
-      "text": "Eyni işi hər gün əl ilə təkrarlayan komandalar üçün. Cavab hazırlayan, sənəd oxuyan və məlumat sıralayan süni intellekt proqramları qururuq. Məsələn, müştəri yazır: “Sifarişim haradadır?” Proqram cavabı hazırlayır, əməkdaşınız oxuyub göndərir. Son qərarı həmişə əməkdaşlarınız verir."
+      "text": "Təkrarlanan işləri süni intellektə həvalə edin. Müştəri sorğularına cavab hazırlayan, sənədləri oxuyan və məlumatı sistemləşdirən həllər qururuq. Proqram cavabı hazırlayır, əməkdaşınız yoxlayıb təsdiqləyir. Son qərar həmişə insanındır."
     },
     "design": {
       "title": "Dizayn və brendinq",
-      "text": "Yeni açılan və ya görünüşünü yeniləyən şirkətlər üçün. Loqonu, rəngləri, şrifti və onlardan istifadə qaydalarını hazırlayırıq. Lövhədən də, vizit kartından da, saytdan da eyni şirkət olduğunuz görünür."
+      "text": "Brendiniz hər yerdə eyni dildə danışsın. Loqo, rəng palitrası, şrift və istifadə qaydalarından ibarət vahid vizual kimlik yaradırıq. Lövhədən vizit kartına və sayta qədər şirkətiniz bütöv görünür."
     },
     "it": {
       "title": "İT dəstək və şəbəkə",
-      "text": "Öz İT mütəxəssisi olmayan ofislər üçün. Kompüter açılmır, printer çap etmir, şəbəkə işləmir? Kompüterləri, interneti və ofis şəbəkəsini qururuq, nəsə işləməyəndə kömək edirik."
+      "text": "Siz işinizlə məşğul olun, texnikanı bizə həvalə edin. Ofisinizin kompüterlərini, internetini və daxili şəbəkəsini qururuq, nasazlıq yarananda kömək edirik. Ştatında İT mütəxəssisi olmayan şirkətlər üçün."
     }
   },
   "start": {
-    "title": "Söhbətə nədən başlamalı?",
-    "lead": "Texniki sözləri bilmək lazım deyil. Üç şeyi deyin:",
+    "title": "Layihəyə necə başlayırıq?",
+    "lead": "Texniki tapşırıq hazırlamağınıza ehtiyac yoxdur. Üç sualın cavabı kifayətdir:",
     "items": [
-      "Nə işlə məşğulsunuz?",
-      "Nə çatmır, nə işləmir və ya nə çox vaxt aparır?",
-      "Nə vaxta lazımdır?"
+      "Şirkətiniz nə ilə məşğuldur?",
+      "Hansı problemi həll etmək və ya nəyi yaxşılaşdırmaq istəyirsiniz?",
+      "Nəticə sizə nə vaxta lazımdır?"
     ],
-    "price": "Qiymət işin həcmindən asılıdır. Məsələn, saytda səhifələrin və dillərin sayı, bir də onlayn ödəniş onu dəyişir. Məbləği bizdən soruşun."
+    "price": "Qiymət işin həcminə görə müəyyən olunur. Sayt üçün bu, səhifələrin və dillərin sayından, onlayn ödənişin olub-olmamasından asılıdır. Layihənizi danışın, qiymətini bildirək."
   },
   "idea": {
-    "title": "Bu şəhər bizim loqomuzdur",
-    "name": "Adımızdakı RTF “Road To Future”, yəni “gələcəyə yol” deməkdir. R hərfinin içindəki T həmin yoldur.",
-    "company": "RTF Technologies yeni açılmış texnologiya şirkətidir. Sayt, süni intellekt, dizayn və İT dəstək: hamısı bir yerdədir."
+    "title": "Loqomuzdan yaranan şəhər",
+    "name": "RTF “Road To Future”, yəni “gələcəyə yol” deməkdir. R hərfinin içindəki T həmin yoldur, ətrafında isə şəhər ucalır.",
+    "company": "RTF Technologies yeni qurulmuş texnologiya şirkətidir. Sayt, süni intellekt, dizayn və İT dəstək xidmətlərini bir yerdə təqdim edirik."
   },
   "contact": {
-    "title": "Bizimlə əlaqə",
-    "write": "Zəng etmək rahat deyilsə, yazın.",
+    "title": "Layihənizi müzakirə edək",
+    "write": "Yazmaq daha rahatdırsa, bizə mesaj göndərin.",
     "rows": [
       {
         "label": "Telefon",

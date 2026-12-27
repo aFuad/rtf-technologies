@@ -199,7 +199,10 @@ test("a new folder gets the settings file, which is empty so far", async () => {
 test("the page has the name, the offer and the way to contact", () => {
   assert.match(html, /<html lang="az">/);
   assert.match(html, /<title>RTF Technologies: Sayt, mobil tətbiq, /);
-  assert.match(html, /<h1 class="offer">Sayt, mobil tətbiq, süni intellekt/);
+  assert.match(
+    html,
+    /<h1 class="offer"><span class="motto">Gələcəyə yolunuzu qururuq<\/span> <span class="offer-line">Sayt, mobil tətbiq, /,
+  );
   assert.match(html, /<a class="action" href="#contact">Əlaqə<\/a>/);
   // The line about writing speaks of calling, but it is hidden until it applies.
   const shown = html.replace(/<p class="write" .*?<\/p>/, "");
@@ -220,7 +223,7 @@ test("text is escaped, and U+2011 becomes a hyphen that does not break", async (
   const page = renderPage({ lang: "ru", text, logo: "", outlines: [] });
   assert.match(
     page,
-    /<h1 class="offer">A &lt;b&gt;&quot;и&quot; <span class="nowrap">ИТ-поддержка<\/span> &amp; ещё<\/h1>/,
+    /<span class="offer-line">A &lt;b&gt;&quot;и&quot; <span class="nowrap">ИТ-поддержка<\/span> &amp; ещё<\/span><\/h1>/,
   );
   assert.match(page, /<title>[^<]*ИТ-поддержка &amp; ещё<\/title>/);
   assert.doesNotMatch(page, /\u2011/);

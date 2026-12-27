@@ -116,10 +116,10 @@ test("20 seconds of restless scrolling are never dark for long", async ({
   await visit.set({ seen: [] });
   await visit.page.evaluate(() => {
     const start = performance.now();
-    // Torn between the ends of the flight, and never at rest there either.
+    // Torn across two flights, and never at rest at the ends either.
     control.beforeFrame = (now) => {
       const seconds = (now - start) / 1000;
-      const end = seconds % 0.7 < 0.35 ? 0.2 : 2.2;
+      const end = seconds % 0.7 < 0.35 ? 0.2 : 4.4;
       scrollTo(0, (end + (seconds % 0.35)) * innerHeight);
     };
   });

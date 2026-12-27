@@ -163,7 +163,7 @@ export function renderPage({ lang, text, logo, outlines }) {
       <div class="bar">${action(text)}</div>
       <section class="section opening" id="opening" data-section data-position="0">
         <div class="text">
-          <h1 class="offer">${visible(opening.offer)}</h1>
+          <h1 class="offer"><span class="motto">${visible(opening.motto)}</span> <span class="offer-line">${visible(opening.offer)}</span></h1>
           <div class="opening-links">
             ${action(text)}
             <a class="more" href="#services"><span class="more-line">${visible(opening.services)} <span class="arrow" aria-hidden="true">↓</span></span></a>

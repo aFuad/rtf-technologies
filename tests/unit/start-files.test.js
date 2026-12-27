@@ -79,6 +79,6 @@ test("US-08/AC-15: the instructions have what has to be done before launch", asy
   assert.match(upload, /sayt_unvani[^]*LOCALHOST\.cmd[^]*yükləyin/);
   assert.match(upload, /izah[^]*düzəldin/);
   assert.match(upload, /zəng düyməsini basın/);
-  assert.match(upload, /yeni\s+açılmış[^]*12 ay[^]*üç dildən/);
+  assert.match(upload, /yeni\s+qurulmuş[^]*12 ay[^]*üç dildən/);
   assert.match(text, /boş qalan əlaqə yerləri saytdan yox olur/);
 });

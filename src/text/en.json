@@ -1,5 +1,5 @@
 {
-  "description": "Four services, one company. Take a look and get in touch.",
+  "description": "We build your road to the future, from the first idea to the finished product. Let’s discuss your project.",
   "skip": "Skip to content",
   "languages": "Language",
   "reviewNote": "English text is awaiting review by a fluent reader.",
@@ -11,6 +11,7 @@
     "resume": "Resume motion"
   },
   "opening": {
+    "motto": "We build your road to the future",
     "offer": "Websites, apps, AI, design and IT support from one company",
     "services": "Services"
   },
@@ -18,39 +19,39 @@
     "title": "Services",
     "web": {
       "title": "Websites and mobile apps",
-      "text": "For businesses whose customers are online. For example, a restaurant shows its menu, a clinic its consulting hours, a shop its goods. We build company websites, online shops and mobile apps. Just look at this page: it is in three languages, keeps no cookies, and its city is built from our logo."
+      "text": "Be easy to find, easy to understand and easy to choose. We build company websites, online shops and mobile apps. This page is a sample of our work: it speaks three languages, stores no cookies, and its city is built from our logo."
     },
     "ai": {
       "title": "Artificial intelligence",
-      "text": "For teams that repeat the same work by hand every day. We build AI software that drafts replies, reads documents and sorts information. For example, a customer writes: “Where is my order?” The software drafts the answer, and your colleague reads it and sends it. Your people always make the final decision."
+      "text": "Hand repetitive work over to AI. We build solutions that draft replies to customers, read documents and organise information. The software prepares the answer; your team checks and approves it. The final decision always stays with people."
     },
     "design": {
       "title": "Design and branding",
-      "text": "For companies that are starting out or renewing their look. We create the logo, colours, typeface and the rules for using them. Your sign, your business card and your website all show the same company."
+      "text": "Let your brand speak one language everywhere. We create a complete visual identity: logo, colour palette, typeface and clear rules for using them. From your sign to your business card and website, your company looks consistent."
     },
     "it": {
       "title": "IT support and networks",
-      "text": "For offices without their own IT specialist. A computer will not start, the printer will not print, the network is down? We set up computers, internet and the office network, and help when something stops working."
+      "text": "Focus on your business and leave the technology to us. We set up your office computers, internet and internal network, and help when something goes wrong. Made for companies without an in-house IT specialist."
     }
   },
   "start": {
-    "title": "Where do I start?",
-    "lead": "You do not need technical words. Tell us three things:",
+    "title": "How do we start?",
+    "lead": "You do not need a technical brief. The answers to three questions are enough:",
     "items": [
-      "What does your business do?",
-      "What is missing, not working or taking too much time?",
-      "When do you need it?"
+      "What does your company do?",
+      "What problem do you want to solve, or what do you want to improve?",
+      "When do you need the result?"
     ],
-    "price": "The price depends on the amount of work. For a website, for example, the number of pages and languages and online payment change it. Ask us for the price."
+    "price": "The price depends on the scope of the work. For a website, that means the number of pages and languages, and whether it takes online payments. Tell us about your project and we will quote a price."
   },
   "idea": {
-    "title": "This city is our logo",
-    "name": "The RTF in our name stands for “Road To Future”. The T inside the R is that road.",
-    "company": "RTF Technologies is a newly opened technology company. Websites, AI, design and IT support: all in one place."
+    "title": "A city built from our logo",
+    "name": "RTF stands for “Road To Future”. The T inside the R is that road, and the city rises around it.",
+    "company": "RTF Technologies is a newly founded technology company. We offer websites, AI, design and IT support in one place."
   },
   "contact": {
-    "title": "Contact us",
-    "write": "If calling does not suit you, write to us.",
+    "title": "Let’s discuss your project",
+    "write": "If you prefer to write, send us a message.",
     "rows": [
       {
         "label": "Phone",
