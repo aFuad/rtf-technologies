@@ -69,9 +69,9 @@ test("turn by turn nothing is held: it goes on after each text", () => {
 });
 
 test("a wheel that is turned on and on goes on after a moment", () => {
-  const aims = play(repeat(70, [80, 100]));
+  const aims = play(repeat(120, [30, 100]));
   assert.ok(aims.at(-1) > 2000);
-  const rest = aims.filter((aim) => aim === 2000).length * 80;
+  const rest = aims.filter((aim) => aim === 2000).length * 30;
   assert.ok(rest >= 700 && rest <= 1100, `${rest} ms`);
 });
 
@@ -141,4 +141,81 @@ test("the way to the next text is flown, never dark, also after a stall", () => 
       }
     }
   }
+});
+
+test("slow and even turns are never held", () => {
+  for (const turn of [
+    [10, 2],
+    [10, 6],
+    [10, 15],
+    [80, 100],
+    [150, 100],
+  ]) {
+    const [gap, size] = turn;
+    const count = Math.ceil(3500 / size);
+    const aims = play(repeat(count, turn));
+    assert.ok(
+      Math.abs(aims.at(-1) - count * size) < 1,
+      `${gap} ms, ${size} px`,
+    );
+  }
+});
+
+test("a push that slows down and then goes on evenly is let go", () => {
+  for (const [fast, slow, times] of [
+    [[10, 12], [10, 10], 20],
+    [[10, 40], [10, 10], 40],
+    [[80, 100], [150, 100], 18],
+    [[16, 15], [16, 8], 20],
+  ]) {
+    const aims = play([...repeat(times, fast), ...repeat(400, slow)], {
+      from: 1500,
+    });
+    const stood = aims.filter((aim) => aim === 2000).length * slow[0];
+    assert.ok(aims.at(-1) > 2500, `${fast} then ${slow}: ${aims.at(-1)}`);
+    assert.ok(stood <= 1700, `${fast} then ${slow}: ${stood} ms`);
+  }
+});
+
+/** Turns of a free wheel that comes to rest in so many ms. */
+function spin(length, firstGap) {
+  const turns = [];
+  for (let time = 0; ;) {
+    const gap = firstGap / (1 - time / length);
+    if (!(gap > 0 && gap < 600)) return turns;
+    turns.push([gap, 100]);
+    time += gap;
+  }
+}
+
+test("a long spin of a free wheel ends at the next text", () => {
+  for (const length of [1500, 3000, 5000]) {
+    for (const gap of [12, 25]) {
+      const at = play(spin(length, gap), { from: 500 }).at(-1);
+      // The very last turn may come so late that it looks like a new one.
+      assert.ok(at === 2000 || at === 2100, `${length}, ${gap} ms: ${at}`);
+    }
+  }
+});
+
+test("the last, equal pixels of a touchpad do not leave the text", () => {
+  for (const share of [0.97, 0.98, 0.986]) {
+    const turns = [];
+    for (let size = 150; size >= 0.5; size *= share) {
+      turns.push([10, Math.round(size)]);
+    }
+    assert.equal(play(turns).at(-1), 2000, `${share}`);
+  }
+});
+
+test("a push that comes to a pixel before a text does not skip it", () => {
+  assert.equal(play([[10, 100], ...rollsOut(99)], { from: 1899 }).at(-1), 2000);
+});
+
+test("turns that a stall passes on as one are no new push", () => {
+  const turns = rollsOut(120, 0.97, 150);
+  const lost = turns.splice(40, 25);
+  const size = lost.reduce((sum, turn) => sum + turn[1], 0);
+  turns.splice(40, 0, [250, size]);
+  assert.equal(play(turns, { from: 500 }).at(-1), 2000);
 });

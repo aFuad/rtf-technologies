@@ -123,15 +123,18 @@ for (const [width, height] of [
       await visit.page.mouse.wheel(0, step);
       await expect
         .poll(async () => {
-          // The page follows the wheel within a few frames.
-          await visit.pass(100);
+          // The page follows the wheel in less than half a second.
+          await visit.pass(500);
           return visit.page.evaluate(() => scrollY);
         })
         .toBe(Math.max(0, before + step));
-      expect(await visit.page.evaluate(() => countActions())).toEqual({
-        readable: 1,
-        visible: 1,
-      });
+      // The browser tells the page of its last step a moment later.
+      await expect
+        .poll(async () => {
+          await visit.pass(50);
+          return visit.page.evaluate(() => countActions());
+        })
+        .toEqual({ readable: 1, visible: 1 });
     }
   });
 }

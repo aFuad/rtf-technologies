@@ -82,6 +82,74 @@ test("turn by turn the wheel goes through the whole page", async ({ open }) => {
   expect(Math.abs((await rest(page)) - length)).toBeLessThan(2);
 });
 
+/** Milliseconds between two turns of an even push. */
+const PACE = 16;
+
+/**
+ * Turns of the wheel at an even pace. The browser is told when each one came,
+ * so a busy computer does not change the pace.
+ */
+async function roll(page, sizes) {
+  const wheel = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  for (const [index, deltaY] of sizes.entries()) {
+    await wheel.send("Input.dispatchMouseEvent", {
+      type: "mouseWheel",
+      x: 600,
+      y: 400,
+      deltaX: 0,
+      deltaY,
+      timestamp: start + (index * PACE) / 1000,
+    });
+  }
+}
+const repeat = (count, size) => Array(count).fill(size);
+
+/** Puts the page so many pixels above the first text, and returns its top. */
+async function startAbove(page, way) {
+  const [, first] = await tops(page);
+  await page.evaluate(
+    (top) => scrollTo({ top, behavior: "instant" }),
+    first - way,
+  );
+  expect(Math.abs((await rest(page)) - (first - way))).toBeLessThan(2);
+  return first;
+}
+
+test("a push that slows down and then goes on evenly passes the text", async ({
+  open,
+}) => {
+  const { page } = await open({ size: DESKTOP, realTime: true });
+  // The text comes just after the push has slowed down.
+  const first = await startAbove(page, 340);
+  await roll(page, [...repeat(20, 15), ...repeat(150, 8)]);
+  expect((await rest(page)) - first).toBeGreaterThan(500);
+});
+
+test("slow and even scrolling is not held at a text", async ({ open }) => {
+  const { page } = await open({ size: DESKTOP, realTime: true });
+  const first = await startAbove(page, 600);
+  await roll(page, repeat(100, 10));
+  // Not a turn is lost.
+  expect(Math.abs((await rest(page)) - (first + 400))).toBeLessThan(3);
+});
+
+test("with motion stopped, a hard push is left to the browser", async ({
+  open,
+}) => {
+  const visit = await open({ size: DESKTOP, realTime: true });
+  const { page } = visit;
+  await expect(visit.html).toHaveAttribute("data-view", "3d", {
+    timeout: 20_000,
+  });
+  await visit.stopControl.click();
+  await expect(visit.html).toHaveAttribute("data-reason", "stopped");
+  const first = await startAbove(page, 300);
+  await page.mouse.move(600, 400);
+  for (let turn = 0; turn < 4; turn++) await page.mouse.wheel(0, 400);
+  expect(Math.abs((await rest(page)) - (first + 1300))).toBeLessThan(3);
+});
+
 test("a key, and the wheel after it, are not held back", async ({ open }) => {
   const { page } = await open({ size: DESKTOP, realTime: true });
   await page.mouse.move(600, 400);
@@ -92,8 +160,12 @@ test("a key, and the wheel after it, are not held back", async ({ open }) => {
   expect(Math.abs((await rest(page)) - (end - 100))).toBeLessThan(2);
 });
 
-/** A finger that moves up by `way` pixels in `time` ms, and lets go. */
-async function swipe(touch, way, time) {
+/**
+ * A finger that moves up by `way` pixels in `time` ms, and lets go.
+ * @param {() => Promise<any>} [resting] what is done while it rests for `RESTS`
+ *   before it lets go; without this, it does not rest
+ */
+async function swipe(touch, way, time, resting) {
   const start = Date.now() / 1000;
   const send = (type, y, after) =>
     touch.send("Input.dispatchTouchEvent", {
@@ -105,8 +177,14 @@ async function swipe(touch, way, time) {
   for (let part = 1; part <= 8; part++) {
     await send("touchMove", 720 - (way * part) / 8, (time * part) / 8);
   }
-  await send("touchEnd", undefined, time + 5);
+  if (resting) {
+    await setTimeout(RESTS);
+    await resting();
+  }
+  await send("touchEnd", undefined, time + (resting ? RESTS : 5));
 }
+/** Milliseconds. */
+const RESTS = 600;
 
 test("a hard flick of the finger ends at the next text", async ({ open }) => {
   const { page } = await open({ size: PHONE, touch: true, realTime: true });
@@ -125,4 +203,28 @@ test("a slow finger moves the page freely", async ({ open }) => {
   const place = await rest(page);
   expect(place).toBeGreaterThan(200);
   expect(place).toBeLessThan(700);
+});
+
+test("a fast finger that rests before it lifts leaves the page there", async ({
+  open,
+}) => {
+  const visit = await open({ size: PHONE, touch: true, realTime: true });
+  const { page } = visit;
+  const touch = await page.context().newCDPSession(page);
+  const wasFast = await page.evaluateHandle(() => {
+    const seen = { flick: false };
+    new MutationObserver(() => {
+      seen.flick ||= document.documentElement.hasAttribute("data-flick");
+    }).observe(document.documentElement, { attributeFilter: ["data-flick"] });
+    return seen;
+  });
+  let place;
+  await swipe(touch, 400, 80, async () => {
+    place = await page.evaluate(() => scrollY);
+  });
+  // Without the rest, it would have been a flick.
+  expect(await wasFast.evaluate(({ flick }) => flick)).toBe(true);
+  expect(await visit.data()).not.toHaveProperty("flick");
+  expect(place).toBeGreaterThan(200);
+  expect(Math.abs((await rest(page)) - place)).toBeLessThan(2);
 });
